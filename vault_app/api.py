@@ -56,10 +56,9 @@ class VaultAPI:
             return _err("Password must be at least 6 characters.")
         try:
             _log.debug('create_vault_protected: creating vault at %s', config.VAULT_FILE)
-            vault.create_vault(password, config.VAULT_FILE)
+            self._data = vault.create_vault(password, config.VAULT_FILE)
             _log.debug('create_vault_protected: vault created OK')
             self._password = password
-            self._data = {"accounts": []}
             self._cfg["protected"] = True
             self._cfg["auto_key"] = ""
             config.save_config(self._cfg)
@@ -71,10 +70,9 @@ class VaultAPI:
     def create_vault_unprotected(self) -> dict:
         try:
             auto_key = secrets.token_hex(32)
-            vault.create_vault(auto_key, config.VAULT_FILE, iterations=vault._AUTO_KEY_ITERATIONS)
+            self._data = vault.create_vault(auto_key, config.VAULT_FILE, iterations=vault._AUTO_KEY_ITERATIONS)
             self._password = auto_key
             self._auto_key_iterations = vault._AUTO_KEY_ITERATIONS
-            self._data = {"accounts": []}
             self._cfg["protected"] = False
             self._cfg["auto_key"] = auto_key
             config.save_config(self._cfg)
@@ -295,6 +293,15 @@ class VaultAPI:
         if not accounts:
             return _err("No accounts to export.")
         return self._write_export(accounts, "vault_accounts.txt")
+
+    def export_selected(self, ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        id_set = set(ids)
+        accounts = [a for a in self._data.get("accounts", []) if a["id"] in id_set]
+        if not accounts:
+            return _err("No accounts to export.")
+        return self._write_export(accounts, "selected_accounts.txt")
 
     def _write_export(self, accounts: list, default_filename: str) -> dict:
         lines = []

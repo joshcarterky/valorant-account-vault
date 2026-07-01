@@ -298,6 +298,7 @@
             <table class="account-list">
               <thead>
                 <tr>
+                  <th><input type="checkbox" id="chk-select-all-list" title="Select all visible" /></th>
                   <th data-sort="favorite_first" title="Favorite">★</th>
                   <th data-sort="nickname_asc">Nickname</th>
                   <th data-sort="username_asc">Username</th>
@@ -749,6 +750,68 @@
     <div class="modal-footer">
       <button class="btn btn--secondary" onclick="closeModal('add-pw')">Cancel</button>
       <button id="btn-confirm-add-pw" class="btn btn--primary">Set Password</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ BULK ACTION TOOLBAR ════════════════════════ -->
+  <div id="bulk-toolbar" class="bulk-toolbar hidden">
+    <span class="bulk-toolbar-count"><strong id="bulk-count">0</strong> selected</span>
+    <button id="btn-bulk-select-all" class="btn btn--ghost">Select All</button>
+    <button id="btn-bulk-clear" class="btn btn--ghost">Clear</button>
+    <span class="bulk-toolbar-divider"></span>
+    <button id="btn-bulk-favorite" class="btn btn--secondary btn--icon-only" title="Favorite selected">★</button>
+    <button id="btn-bulk-unfavorite" class="btn btn--secondary btn--icon-only" title="Unfavorite selected">☆</button>
+    <button id="btn-bulk-category" class="btn btn--secondary btn--icon-text" title="Move to category">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+      Category
+    </button>
+    <button id="btn-bulk-add-tags" class="btn btn--secondary btn--icon-text" title="Add tags to selected">+ Tags</button>
+    <button id="btn-bulk-remove-tags" class="btn btn--secondary btn--icon-text" title="Remove tags from selected">− Tags</button>
+    <button id="btn-bulk-archive" class="btn btn--secondary btn--icon-text" title="Archive selected">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+      Archive
+    </button>
+    <button id="btn-bulk-restore" class="btn btn--secondary btn--icon-text" title="Restore selected">Restore</button>
+    <button id="btn-bulk-export" class="btn btn--secondary btn--icon-text" title="Export selected">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button id="btn-bulk-delete" class="btn btn--danger btn--icon-text" title="Delete selected">Delete</button>
+  </div>
+
+  <!-- ══════════════════════ BULK DELETE CONFIRM MODAL ══════════════════════ -->
+  <div id="bulk-delete-scrim" class="scrim hidden"></div>
+  <div id="bulk-delete-modal" class="modal modal--sm hidden">
+    <div class="modal-header">
+      <h2 class="modal-title">Delete Accounts</h2>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">
+        Remove <strong id="bulk-delete-count">0</strong> account(s) from the vault?
+        <br><span class="text-muted">This action cannot be undone.</span>
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn--secondary" onclick="closeModal('bulk-delete')">Cancel</button>
+      <button id="btn-confirm-bulk-delete" class="btn btn--danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ ARCHIVED LAUNCH CONFIRM MODAL ══════════════════ -->
+  <div id="archived-launch-scrim" class="scrim hidden"></div>
+  <div id="archived-launch-modal" class="modal modal--sm hidden">
+    <div class="modal-header">
+      <h2 class="modal-title">Launch Archived Account?</h2>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">
+        "<strong id="archived-launch-name"></strong>" is archived.
+        <br><span class="text-muted">Launch it anyway?</span>
+      </p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn--secondary" onclick="closeModal('archived-launch')">Cancel</button>
+      <button id="btn-confirm-archived-launch" class="btn btn--primary">Launch Anyway</button>
     </div>
   </div>
 

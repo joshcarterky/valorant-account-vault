@@ -234,6 +234,230 @@ async function deleteCategoryFlow(id) {
   }
 }
 
+// ─── Drag-and-drop (Custom Order reorder + drag-to-category) ───────────────
+// ponytail: plain HTML5 drag-and-drop, no library. Reorder only takes effect
+// in Custom Order sort mode (dragover doesn't preventDefault otherwise, so
+// drop never fires); dragging onto a category sidebar item always works
+// regardless of sort mode, since recategorizing is meaningful either way.
+
+let draggedAccountId = null;
+
+function attachDragHandlers(el, id) {
+  el.addEventListener('dragstart', () => {
+    draggedAccountId = id;
+    el.classList.add('dragging');
+  });
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(n => n.classList.remove('drag-over'));
+    draggedAccountId = null;
+  });
+  el.addEventListener('dragover', e => {
+    if (!draggedAccountId || draggedAccountId === id || sortOrder !== 'custom') return;
+    e.preventDefault();
+    el.classList.add('drag-over');
+  });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', e => {
+    if (sortOrder !== 'custom' || !draggedAccountId || draggedAccountId === id) return;
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    reorderByDrop(draggedAccountId, id);
+  });
+}
+
+function reorderByDrop(draggedId, targetId) {
+  const visible = getVisibleAccounts();
+  const ids = visible.map(a => a.id);
+  const fromIndex = ids.indexOf(draggedId);
+  const toIndex = ids.indexOf(targetId);
+  if (fromIndex === -1 || toIndex === -1) return;
+  ids.splice(fromIndex, 1);
+  ids.splice(toIndex, 0, draggedId);
+  persistCustomOrder(ids);
+}
+
+function attachCategoryDropTarget(el, categoryId) {
+  el.addEventListener('dragover', e => {
+    if (!draggedAccountId) return;
+    e.preventDefault();
+    el.classList.add('drag-over');
+  });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', async e => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    if (!draggedAccountId) return;
+    const id = draggedAccountId;
+    draggedAccountId = null;
+    const result = await api.bulk_move_to_category([id], categoryId);
+    if (result.success) {
+      await loadAccounts();
+      setStatus('Account moved', 'active');
+    }
+  });
+}
+
+const _uncategorizedSidebarItem = document.querySelector('.sidebar-item[data-scope="uncategorized"]');
+if (_uncategorizedSidebarItem) attachCategoryDropTarget(_uncategorizedSidebarItem, null);
+
+// ─── Bulk selection & floating toolbar ──────────────────────────────────────
+
+function toggleAccountSelection(id, checked) {
+  if (checked) selectedIds.add(id); else selectedIds.delete(id);
+  document.querySelectorAll(`[data-id="${id}"]`).forEach(el => el.classList.toggle('selected', checked));
+  updateBulkToolbar();
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('.card-select-checkbox').forEach(cb => { cb.checked = false; });
+  updateBulkToolbar();
+}
+
+function selectAllVisible() {
+  getVisibleAccounts().forEach(a => selectedIds.add(a.id));
+  document.querySelectorAll('.card-select-checkbox').forEach(cb => { cb.checked = true; });
+  document.querySelectorAll('[data-id]').forEach(el => el.classList.add('selected'));
+  updateBulkToolbar();
+}
+
+function updateBulkToolbar() {
+  const toolbar = document.getElementById('bulk-toolbar');
+  const count = selectedIds.size;
+  toolbar.classList.toggle('hidden', count === 0);
+  document.getElementById('bulk-count').textContent = count;
+  const chkAll = document.getElementById('chk-select-all-list');
+  if (chkAll) {
+    const visibleIds = getVisibleAccounts().map(a => a.id);
+    const selectedVisible = visibleIds.filter(id => selectedIds.has(id)).length;
+    chkAll.checked = visibleIds.length > 0 && selectedVisible === visibleIds.length;
+    chkAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleIds.length;
+  }
+}
+
+document.getElementById('btn-bulk-select-all').addEventListener('click', selectAllVisible);
+document.getElementById('btn-bulk-clear').addEventListener('click', clearSelection);
+document.getElementById('chk-select-all-list').addEventListener('change', e => {
+  if (e.target.checked) selectAllVisible(); else clearSelection();
+});
+
+document.getElementById('btn-bulk-favorite').addEventListener('click', async () => {
+  const result = await api.bulk_set_favorite([...selectedIds], true);
+  if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) favorited`, 'active'); }
+});
+document.getElementById('btn-bulk-unfavorite').addEventListener('click', async () => {
+  const result = await api.bulk_set_favorite([...selectedIds], false);
+  if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) unfavorited`, 'active'); }
+});
+document.getElementById('btn-bulk-archive').addEventListener('click', async () => {
+  const result = await api.bulk_set_archived([...selectedIds], true);
+  if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) archived`, 'active'); }
+});
+document.getElementById('btn-bulk-restore').addEventListener('click', async () => {
+  const result = await api.bulk_set_archived([...selectedIds], false);
+  if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) restored`, 'active'); }
+});
+document.getElementById('btn-bulk-export').addEventListener('click', async () => {
+  const result = await api.export_selected([...selectedIds]);
+  setStatus(result.success ? 'Selected accounts exported' : (result.error || 'Export failed'), result.success ? 'active' : 'error');
+});
+
+document.getElementById('btn-bulk-delete').addEventListener('click', () => {
+  document.getElementById('bulk-delete-count').textContent = selectedIds.size;
+  openModal('bulk-delete');
+});
+document.getElementById('bulk-delete-scrim').addEventListener('click', () => closeModal('bulk-delete'));
+document.getElementById('btn-confirm-bulk-delete').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-confirm-bulk-delete');
+  btn.disabled = true;
+  try {
+    const result = await api.bulk_delete_accounts([...selectedIds]);
+    if (result.success) {
+      closeModal('bulk-delete');
+      clearSelection();
+      await loadAccounts();
+      setStatus(`${result.count} account(s) deleted`, '');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ─── Bulk move-to-category popup ────────────────────────────────────────────
+
+document.getElementById('btn-bulk-category').addEventListener('click', e => openBulkCategoryPicker(e.currentTarget));
+
+function openBulkCategoryPicker(anchorBtn) {
+  document.querySelectorAll('.tag-picker-popup').forEach(p => p.remove());
+  const popup = document.createElement('div');
+  popup.className = 'tag-picker-popup';
+  const options = [`<button type="button" class="sidebar-footer-btn" data-cat="">— Uncategorized —</button>`]
+    .concat(categories.map(c => `<button type="button" class="sidebar-footer-btn" data-cat="${c.id}">${iconSvg(c.icon, 12)} ${esc(c.name)}</button>`));
+  popup.innerHTML = `<div class="tag-picker-list">${options.join('')}</div>`;
+
+  const rect = anchorBtn.getBoundingClientRect();
+  popup.style.top = `${rect.top - 8}px`;
+  popup.style.left = `${rect.left}px`;
+  popup.style.transform = 'translateY(-100%)';
+  document.body.appendChild(popup);
+
+  popup.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-cat]');
+    if (!btn) return;
+    const categoryId = btn.dataset.cat || null;
+    const result = await api.bulk_move_to_category([...selectedIds], categoryId);
+    popup.remove();
+    if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) moved`, 'active'); }
+  });
+
+  const closePopup = e => { if (!popup.contains(e.target) && e.target !== anchorBtn) { popup.remove(); document.removeEventListener('click', closePopup); } };
+  setTimeout(() => document.addEventListener('click', closePopup), 0);
+}
+
+// ─── Bulk add/remove tags popups ────────────────────────────────────────────
+
+document.getElementById('btn-bulk-add-tags').addEventListener('click', e => openBulkTagsPicker(e.currentTarget, 'add'));
+document.getElementById('btn-bulk-remove-tags').addEventListener('click', e => openBulkTagsPicker(e.currentTarget, 'remove'));
+
+function openBulkTagsPicker(anchorBtn, mode) {
+  document.querySelectorAll('.tag-picker-popup').forEach(p => p.remove());
+  const popup = document.createElement('div');
+  popup.className = 'tag-picker-popup';
+  popup.innerHTML = tags.length === 0
+    ? '<p class="tag-picker-empty">No tags yet.</p>'
+    : `<div class="tag-picker-list">${tags.map(t => `
+        <label class="tag-picker-item">
+          <input type="checkbox" data-tag-id="${t.id}" />
+          <span class="tag-chip" style="color:${t.color};background:${t.color}22;border-color:${t.color}55">${esc(t.name)}</span>
+        </label>`).join('')}</div>
+      <div class="tag-picker-create">
+        <button type="button" class="btn btn--primary" id="btn-apply-bulk-tags" style="flex:1">${mode === 'add' ? 'Add to selected' : 'Remove from selected'}</button>
+      </div>`;
+
+  const rect = anchorBtn.getBoundingClientRect();
+  popup.style.top = `${rect.bottom + 6}px`;
+  popup.style.left = `${rect.left}px`;
+  document.body.appendChild(popup);
+
+  const applyBtn = popup.querySelector('#btn-apply-bulk-tags');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', async () => {
+      const tagIds = [...popup.querySelectorAll('input[data-tag-id]:checked')].map(cb => cb.dataset.tagId);
+      if (tagIds.length === 0) return;
+      const result = mode === 'add'
+        ? await api.bulk_add_tags([...selectedIds], tagIds)
+        : await api.bulk_remove_tags([...selectedIds], tagIds);
+      popup.remove();
+      if (result.success) { await loadAccounts(); setStatus(`Tags updated for ${result.count} account(s)`, 'active'); }
+    });
+  }
+
+  const closePopup = e => { if (!popup.contains(e.target) && e.target !== anchorBtn) { popup.remove(); document.removeEventListener('click', closePopup); } };
+  setTimeout(() => document.addEventListener('click', closePopup), 0);
+}
+
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 
 function renderSidebarCategories() {
@@ -252,6 +476,7 @@ function renderSidebarCategories() {
       <span class="sidebar-item-count">${count}</span>
     `;
     btn.addEventListener('click', () => setSidebarScope(scope));
+    attachCategoryDropTarget(btn, cat.id);
     container.appendChild(btn);
   });
 }

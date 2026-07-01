@@ -486,7 +486,7 @@ function setStatus(text, dotClass = '') {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
+  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'bulk-delete', 'archived-launch', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
   for (const name of modals) {
     const el = document.getElementById(`${name}-modal`);
     if (el && !el.classList.contains('hidden')) {

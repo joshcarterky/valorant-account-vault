@@ -92,6 +92,28 @@ def test_migrate_function_is_idempotent_on_already_v2_data():
     print("test_migrate_function_is_idempotent_on_already_v2_data: OK")
 
 
+def test_create_vault_returns_data_matching_what_is_on_disk():
+    """Regression test: create_vault()'s return value is what callers (api.py) use
+    as their in-memory state. If it ever drifts from the v2 shape written to disk,
+    the first _flush() re-saves a stale/incomplete dict, and the NEXT app launch
+    sees no schema_version on disk and wrongly re-migrates, discarding category_orders."""
+    password = "test-password-123"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "vault.enc")
+        returned = vault.create_vault(password, path)
+        on_disk = vault.load_vault(password, path)
+
+        assert returned == on_disk
+        assert returned["schema_version"] == vault.CURRENT_SCHEMA_VERSION
+        assert "category_orders" in returned
+
+        # A second load must not detect a v1 vault and spuriously re-migrate.
+        backups = glob.glob(path + ".bak-*")
+        assert len(backups) == 0, "freshly created v2 vault must never trigger migration"
+
+    print("test_create_vault_returns_data_matching_what_is_on_disk: OK")
+
+
 def test_newer_schema_version_is_rejected():
     password = "test-password-123"
     with tempfile.TemporaryDirectory() as tmp:
@@ -116,5 +138,6 @@ def test_newer_schema_version_is_rejected():
 if __name__ == "__main__":
     test_migration_adds_all_v2_fields_and_preserves_credentials()
     test_migrate_function_is_idempotent_on_already_v2_data()
+    test_create_vault_returns_data_matching_what_is_on_disk()
     test_newer_schema_version_is_rejected()
     print("All migration tests passed.")

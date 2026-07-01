@@ -1480,6 +1480,83 @@ html, body {
 .account-grid.density-compact .card-avatar,
 .account-grid.density-compact .card-avatar-wrap { width: 30px; height: 30px; font-size: 11px; }
 
+/* ═══════════════════════ SELECTION & FAVORITE BUTTON ═════════ */
+.card-select-wrap {
+  position: absolute;
+  top: 10px; left: 10px;
+  z-index: 2;
+  cursor: pointer;
+}
+.card-select-checkbox {
+  width: 16px; height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+.account-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-glow);
+}
+
+.card-favorite-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0 2px;
+  transition: color var(--t), transform var(--t);
+  vertical-align: middle;
+}
+.card-favorite-btn:hover { color: var(--warning); transform: scale(1.15); }
+.card-favorite-btn.active { color: var(--warning); }
+
+/* ═══════════════════════ DRAG-AND-DROP ═══════════════════════ */
+.account-card[draggable="true"] { cursor: grab; }
+.account-card.dragging { opacity: 0.4; }
+.account-card.drag-over {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-glow);
+}
+.account-list tbody tr.dragging { opacity: 0.4; }
+.account-list tbody tr.drag-over td { border-top: 2px solid var(--primary); }
+.sidebar-item.drag-over {
+  background: var(--primary-subtle);
+  outline: 1px dashed var(--primary);
+}
+
+/* ═══════════════════════ BULK ACTION TOOLBAR ═════════════════ */
+.bulk-toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: 46px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 190;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 40px);
+}
+.bulk-toolbar-count {
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  padding-right: 4px;
+}
+.bulk-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.bulk-toolbar .btn { padding: 6px 10px; font-size: 12px; }
+.bulk-toolbar .btn--icon-only { width: 28px; height: 28px; padding: 0; }
+
 /* ═══════════════════════ ACCESSIBILITY ══════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

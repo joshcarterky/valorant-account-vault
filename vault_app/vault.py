@@ -181,12 +181,14 @@ def vault_exists(vault_path: str) -> bool:
     return os.path.isfile(vault_path)
 
 
-def create_vault(password: str, vault_path: str, iterations: int = _PBKDF2_ITERATIONS) -> None:
-    """Create a new, empty encrypted vault (schema v2) at *vault_path*."""
+def create_vault(password: str, vault_path: str, iterations: int = _PBKDF2_ITERATIONS) -> dict:
+    """Create a new, empty encrypted vault (schema v2) at *vault_path*. Returns the initial data dict."""
     salt = secrets.token_bytes(_SALT_LEN)
     key = _derive_key(password, salt, iterations)
-    token = Fernet(key).encrypt(json.dumps(_empty_vault_v2()).encode())
+    data = _empty_vault_v2()
+    token = Fernet(key).encrypt(json.dumps(data).encode())
     _atomic_write(vault_path, salt + token)
+    return data
 
 
 def load_vault_with_iterations(password: str, vault_path: str, iterations: int) -> dict:

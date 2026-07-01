@@ -12,6 +12,8 @@ let searchQuery = '';
 let sortOrder = 'custom';
 let selectedAccountTagIds = [];
 let accountFormSnapshot = null;
+let selectedIds = new Set();
+let pendingArchivedLaunch = null;   // { id, nickname } while the confirm modal is open
 
 // ─── Account grid ────────────────────────────────────────────────────────────
 
@@ -43,9 +45,49 @@ function handleAccountGridClick(e) {
   if (action === 'copy-user')    copyField(btn, row.dataset.username);
   if (action === 'copy-pass')    copyPassword(btn, id);
   if (action === 'avatar-color') openAvatarColorPicker(id, btn);
+  if (action === 'select')       toggleAccountSelection(id, btn.checked);
+  if (action === 'favorite') {
+    const acc = accounts.find(a => a.id === id);
+    if (acc) toggleFavorite(id, !acc.is_favorite);
+  }
+  if (action === 'archive')       setArchived(id, true);
+  if (action === 'restore')       setArchived(id, false);
+  if (action === 'move-up')       moveAccountInCustomOrder(id, -1);
+  if (action === 'move-down')     moveAccountInCustomOrder(id, 1);
 }
 document.getElementById('account-grid').addEventListener('click', handleAccountGridClick);
 document.getElementById('account-list-body').addEventListener('click', handleAccountGridClick);
+
+async function toggleFavorite(id, value) {
+  const result = await api.bulk_set_favorite([id], value);
+  if (result.success) await loadAccounts();
+}
+
+async function setArchived(id, value) {
+  const result = await api.bulk_set_archived([id], value);
+  if (result.success) {
+    await loadAccounts();
+    setStatus(value ? 'Account archived' : 'Account restored', 'active');
+  }
+}
+
+function moveAccountInCustomOrder(id, direction) {
+  const visible = getVisibleAccounts();
+  const index = visible.findIndex(a => a.id === id);
+  const newIndex = index + direction;
+  if (index === -1 || newIndex < 0 || newIndex >= visible.length) return;
+  const ids = visible.map(a => a.id);
+  [ids[index], ids[newIndex]] = [ids[newIndex], ids[index]];
+  persistCustomOrder(ids);
+}
+
+async function persistCustomOrder(ids) {
+  const result = await api.set_account_order(scopeToOrderKey(sidebarScope), ids);
+  if (result.success) {
+    await loadCategoryOrders();
+    renderView();
+  }
+}
 
 const AVATAR_COLORS = [
   '#FF4655','#E84393','#9B59B6','#5B6EE8','#2196F3',
@@ -69,11 +111,12 @@ function saveAvatarColor(id, color) {
 
 function buildCard(acc) {
   const el = document.createElement('div');
-  el.className = 'account-card';
+  el.className = 'account-card' + (selectedIds.has(acc.id) ? ' selected' : '');
   el.dataset.id = acc.id;
   el.dataset.nickname = acc.nickname;
   el.dataset.username = acc.username || '';
   el.dataset.password = acc.password || '';   // stripped by get_accounts; used only for copy
+  el.draggable = true;
 
   const initials   = (acc.nickname || acc.username || '??').slice(0, 2).toUpperCase();
   const maskedUser = maskUser(acc.username);
@@ -95,13 +138,18 @@ function buildCard(acc) {
         return t ? `<span class="tag-chip tag-chip--sm" style="color:${t.color};background:${t.color}22;border-color:${t.color}55">${esc(t.name)}</span>` : '';
       }).join('')}${overflowCount > 0 ? `<span class="tag-chip tag-chip--sm tag-chip--overflow">+${overflowCount}</span>` : ''}</div>`
     : '';
-  const favoriteHtml = acc.is_favorite ? `<span class="card-favorite-badge" title="Favorite">★</span>` : '';
   const archivedHtml = acc.is_archived ? `<span class="card-archived-badge">Archived</span>` : '';
   const notesHtml  = acc.notes ? `<p class="card-notes">${esc(acc.notes)}</p>` : '';
   const lastUsed   = timeAgo(acc.last_used_at);
   const lastUsedHtml = lastUsed ? `<span class="card-last-used">Last used: ${lastUsed}</span>` : '';
+  const reorderHtml = sortOrder === 'custom' ? `
+        <button class="card-action-btn" title="Move up" data-action="move-up">${ICON_UP}</button>
+        <button class="card-action-btn" title="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
 
   el.innerHTML = `
+    <label class="card-select-wrap" title="Select">
+      <input type="checkbox" class="card-select-checkbox" data-action="select" ${selectedIds.has(acc.id) ? 'checked' : ''} />
+    </label>
     <div class="card-head">
       <div class="card-avatar-wrap">
         <div class="card-avatar" style="background:${avatarColor}">${esc(initials)}</div>
@@ -112,7 +160,10 @@ function buildCard(acc) {
         </button>
       </div>
       <div class="card-meta">
-        <div class="card-nickname">${esc(acc.nickname || acc.username)}${favoriteHtml}</div>
+        <div class="card-nickname">
+          ${esc(acc.nickname || acc.username)}
+          <button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${acc.is_favorite ? 'Remove favorite' : 'Add favorite'}">★</button>
+        </div>
         <div class="card-username">${esc(maskedUser)}</div>
         ${rankHtml}
         ${categoryHtml}
@@ -121,10 +172,16 @@ function buildCard(acc) {
         ${lastUsedHtml}
       </div>
       <div class="card-actions">
+        ${reorderHtml}
         <button class="card-action-btn" title="Edit" data-action="edit">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+        <button class="card-action-btn" title="${acc.is_archived ? 'Restore' : 'Archive'}" data-action="${acc.is_archived ? 'restore' : 'archive'}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/>
           </svg>
         </button>
         <button class="card-action-btn" title="Export" data-action="export">
@@ -176,6 +233,7 @@ function buildCard(acc) {
       </button>
     </div>
   `;
+  attachDragHandlers(el, acc.id);
   return el;
 }
 
@@ -546,6 +604,24 @@ window.__onLaunchStatus = function(msg) {
 document.getElementById('btn-close-launch').addEventListener('click', () => closeModal('launch'));
 
 function launchAccount(id, nickname) {
+  const acc = accounts.find(a => a.id === id);
+  if (acc && acc.is_archived) {
+    pendingArchivedLaunch = { id, nickname };
+    document.getElementById('archived-launch-name').textContent = nickname;
+    openModal('archived-launch');
+    return;
+  }
+  doLaunchAccount(id, nickname);
+}
+
+document.getElementById('archived-launch-scrim').addEventListener('click', () => closeModal('archived-launch'));
+document.getElementById('btn-confirm-archived-launch').addEventListener('click', () => {
+  closeModal('archived-launch');
+  if (pendingArchivedLaunch) doLaunchAccount(pendingArchivedLaunch.id, pendingArchivedLaunch.nickname);
+  pendingArchivedLaunch = null;
+});
+
+function doLaunchAccount(id, nickname) {
   document.getElementById('launch-modal-title').textContent = `Launching ${nickname}`;
   document.getElementById('launch-status-text').textContent = 'Initializing…';
   const spinner = document.getElementById('launch-spinner');

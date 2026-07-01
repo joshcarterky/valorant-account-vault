@@ -26,6 +26,7 @@ function renderView() {
     toolbar.classList.add('hidden');
     dashStrip.classList.add('hidden');
     chipsRow.classList.add('hidden');
+    updateBulkToolbar();
     return;
   }
 
@@ -48,6 +49,7 @@ function renderView() {
     grid.classList.add('hidden');
     listWrap.classList.add('hidden');
     noResults.classList.remove('hidden');
+    updateBulkToolbar();
     return;
   }
   noResults.classList.add('hidden');
@@ -71,6 +73,7 @@ function renderView() {
     grid.innerHTML = '';
     grid.appendChild(frag);
   }
+  updateBulkToolbar();
 }
 
 function updateSidebarActiveStates() {
@@ -140,10 +143,12 @@ document.querySelectorAll('.account-list thead th[data-sort]').forEach(th => {
 
 function buildListRow(acc) {
   const tr = document.createElement('tr');
+  tr.className = selectedIds.has(acc.id) ? 'selected' : '';
   tr.dataset.id = acc.id;
   tr.dataset.nickname = acc.nickname;
   tr.dataset.username = acc.username || '';
   tr.dataset.password = acc.password || '';
+  tr.draggable = true;
 
   const category = acc.category_id ? categoryById(acc.category_id) : null;
   const categoryHtml = category
@@ -163,8 +168,13 @@ function buildListRow(acc) {
   const lastUsed = acc.last_used_at ? (timeAgo(acc.last_used_at) || '—') : '—';
   const rankHtml = acc.rank ? `<span class="card-rank">${esc(acc.rank)}</span>` : '<span class="text-muted">—</span>';
 
+  const reorderHtml = sortOrder === 'custom' ? `
+        <button class="card-action-btn" title="Move up" data-action="move-up">${ICON_UP}</button>
+        <button class="card-action-btn" title="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
+
   tr.innerHTML = `
-    <td>${acc.is_favorite ? '<span class="card-favorite-badge">★</span>' : ''}</td>
+    <td><input type="checkbox" class="card-select-checkbox" data-action="select" ${selectedIds.has(acc.id) ? 'checked' : ''} /></td>
+    <td><button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${acc.is_favorite ? 'Remove favorite' : 'Add favorite'}">★</button></td>
     <td>${esc(acc.nickname || acc.username)}${acc.is_archived ? ' <span class="card-archived-badge">Archived</span>' : ''}</td>
     <td class="text-muted">${esc(maskUser(acc.username))}</td>
     <td>${rankHtml}</td>
@@ -175,6 +185,7 @@ function buildListRow(acc) {
     <td class="text-muted">${(acc.tracker_url || '').trim() ? '✓' : '—'}</td>
     <td>
       <div class="list-actions">
+        ${reorderHtml}
         <button class="card-action-btn" title="Launch" data-action="launch">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
@@ -182,9 +193,13 @@ function buildListRow(acc) {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </button>
         <button class="card-action-btn" title="Edit" data-action="edit">${ICON_EDIT}</button>
+        <button class="card-action-btn" title="${acc.is_archived ? 'Restore' : 'Archive'}" data-action="${acc.is_archived ? 'restore' : 'archive'}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+        </button>
         <button class="card-action-btn danger" title="Delete" data-action="delete">${ICON_TRASH}</button>
       </div>
     </td>
   `;
+  attachDragHandlers(tr, acc.id);
   return tr;
 }
