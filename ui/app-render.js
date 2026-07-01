@@ -84,7 +84,9 @@ function updateSidebarActiveStates() {
 
 function applyViewModeClasses() {
   document.querySelectorAll('.view-mode-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === viewMode);
+    const active = btn.dataset.view === viewMode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
 
@@ -168,14 +170,17 @@ function buildListRow(acc) {
   const lastUsed = acc.last_used_at ? (timeAgo(acc.last_used_at) || '—') : '—';
   const rankHtml = acc.rank ? `<span class="card-rank">${esc(acc.rank)}</span>` : '<span class="text-muted">—</span>';
 
+  const favoriteLabel = acc.is_favorite ? 'Remove favorite' : 'Add favorite';
+  const archiveLabel = acc.is_archived ? 'Restore' : 'Archive';
+  const name = acc.nickname || acc.username;
   const reorderHtml = sortOrder === 'custom' ? `
-        <button class="card-action-btn" title="Move up" data-action="move-up">${ICON_UP}</button>
-        <button class="card-action-btn" title="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
+        <button class="card-action-btn" title="Move up" aria-label="Move up" data-action="move-up">${ICON_UP}</button>
+        <button class="card-action-btn" title="Move down" aria-label="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
 
   tr.innerHTML = `
-    <td><input type="checkbox" class="card-select-checkbox" data-action="select" ${selectedIds.has(acc.id) ? 'checked' : ''} /></td>
-    <td><button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${acc.is_favorite ? 'Remove favorite' : 'Add favorite'}">★</button></td>
-    <td>${esc(acc.nickname || acc.username)}${acc.is_archived ? ' <span class="card-archived-badge">Archived</span>' : ''}</td>
+    <td><input type="checkbox" class="card-select-checkbox" data-action="select" aria-label="Select ${escAttr(name)}" ${selectedIds.has(acc.id) ? 'checked' : ''} /></td>
+    <td><button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${acc.is_favorite ? 'true' : 'false'}">${acc.is_favorite ? '★' : '☆'}</button></td>
+    <td>${esc(name)}${acc.is_archived ? ' <span class="card-archived-badge">Archived</span>' : ''}</td>
     <td class="text-muted">${esc(maskUser(acc.username))}</td>
     <td>${rankHtml}</td>
     <td>${categoryHtml}</td>
@@ -186,17 +191,17 @@ function buildListRow(acc) {
     <td>
       <div class="list-actions">
         ${reorderHtml}
-        <button class="card-action-btn" title="Launch" data-action="launch">
+        <button class="card-action-btn" title="Launch" aria-label="Launch account" data-action="launch">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
-        <button class="card-action-btn" title="Tracker" data-action="tracker">
+        <button class="card-action-btn" title="Tracker" aria-label="View on Tracker.gg" data-action="tracker">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </button>
-        <button class="card-action-btn" title="Edit" data-action="edit">${ICON_EDIT}</button>
-        <button class="card-action-btn" title="${acc.is_archived ? 'Restore' : 'Archive'}" data-action="${acc.is_archived ? 'restore' : 'archive'}">
+        <button class="card-action-btn" title="Edit" aria-label="Edit account" data-action="edit">${ICON_EDIT}</button>
+        <button class="card-action-btn" title="${archiveLabel}" aria-label="${archiveLabel} account" data-action="${acc.is_archived ? 'restore' : 'archive'}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
         </button>
-        <button class="card-action-btn danger" title="Delete" data-action="delete">${ICON_TRASH}</button>
+        <button class="card-action-btn danger" title="Delete" aria-label="Delete account" data-action="delete">${ICON_TRASH}</button>
       </div>
     </td>
   `;

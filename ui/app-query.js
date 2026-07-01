@@ -453,7 +453,7 @@ function renderFilterChips() {
 
   if (chips.length === 0) { row.innerHTML = ''; row.classList.add('hidden'); return; }
   row.classList.remove('hidden');
-  row.innerHTML = chips.map(c => `<span class="filter-chip" data-key="${c.key}">${esc(c.label)}<button data-key="${c.key}">✕</button></span>`).join('')
+  row.innerHTML = chips.map(c => `<span class="filter-chip" data-key="${c.key}">${esc(c.label)}<button data-key="${c.key}" aria-label="Remove filter: ${escAttr(c.label)}">✕</button></span>`).join('')
     + '<button class="filter-chip-clear-all" id="btn-clear-filters-chip">Clear all</button>';
   row.querySelectorAll('.filter-chip button[data-key]').forEach(btn => {
     btn.addEventListener('click', () => clearOneFilter(btn.dataset.key));

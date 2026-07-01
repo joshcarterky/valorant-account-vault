@@ -484,20 +484,70 @@ function setStatus(text, dotClass = '') {
 
 // ─── Keyboard shortcuts ──────────────────────────────────────────────────────
 
+const ESCAPE_MODALS = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'bulk-delete', 'archived-launch', 'export-options', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
+
+const NON_TEXT_INPUT_TYPES = ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'];
+
+function isTypingContext(el) {
+  if (!el) return false;
+  const tag = el.tagName;
+  if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return true;
+  if (tag === 'INPUT') return !NON_TEXT_INPUT_TYPES.includes((el.type || 'text').toLowerCase());
+  return false;
+}
+
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'bulk-delete', 'archived-launch', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
-  for (const name of modals) {
-    const el = document.getElementById(`${name}-modal`);
-    if (el && !el.classList.contains('hidden')) {
-      if (name === 'launch' && document.getElementById('btn-close-launch').disabled) return;
-      if (name === 'account') { closeAccountModal(); return; }
-      closeModal(name);
+  if (e.key === 'Escape') {
+    for (const name of ESCAPE_MODALS) {
+      const el = document.getElementById(`${name}-modal`);
+      if (el && !el.classList.contains('hidden')) {
+        if (name === 'launch' && document.getElementById('btn-close-launch').disabled) return;
+        if (name === 'account') { closeAccountModal(); return; }
+        closeModal(name);
+        return;
+      }
+    }
+    if (document.getElementById('settings-panel').classList.contains('open')) {
+      closeSettings();
       return;
     }
+    if (typeof selectedIds !== 'undefined' && selectedIds.size > 0) {
+      clearSelection();
+    }
+    return;
   }
-  if (document.getElementById('settings-panel').classList.contains('open')) {
-    closeSettings();
+
+  // Everything below is guarded against typing contexts (search box, modal
+  // form fields, etc.) so shortcuts don't fire while the user is typing.
+  if (isTypingContext(e.target)) return;
+
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+
+  if (mod && !e.shiftKey && key === 'f') {
+    e.preventDefault();
+    document.getElementById('inp-search').focus();
+    return;
+  }
+  if (mod && e.shiftKey && key === 'n') {
+    e.preventDefault();
+    openCategoriesManager();
+    return;
+  }
+  if (mod && !e.shiftKey && key === 'n') {
+    e.preventDefault();
+    openAddModal();
+    return;
+  }
+  if (!mod && key === 'a') {
+    e.preventDefault();
+    selectAllVisible();
+    return;
+  }
+  if (!mod && (key === '1' || key === '2' || key === '3')) {
+    const view = { '1': 'grid', '2': 'compact', '3': 'list' }[key];
+    const btn = document.querySelector(`.view-mode-btn[data-view="${view}"]`);
+    if (btn) btn.click();
   }
 });
 

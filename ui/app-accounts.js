@@ -142,18 +142,20 @@ function buildCard(acc) {
   const notesHtml  = acc.notes ? `<p class="card-notes">${esc(acc.notes)}</p>` : '';
   const lastUsed   = timeAgo(acc.last_used_at);
   const lastUsedHtml = lastUsed ? `<span class="card-last-used">Last used: ${lastUsed}</span>` : '';
+  const favoriteLabel = acc.is_favorite ? 'Remove favorite' : 'Add favorite';
+  const archiveLabel = acc.is_archived ? 'Restore' : 'Archive';
   const reorderHtml = sortOrder === 'custom' ? `
-        <button class="card-action-btn" title="Move up" data-action="move-up">${ICON_UP}</button>
-        <button class="card-action-btn" title="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
+        <button class="card-action-btn" title="Move up" aria-label="Move up" data-action="move-up">${ICON_UP}</button>
+        <button class="card-action-btn" title="Move down" aria-label="Move down" data-action="move-down">${ICON_DOWN}</button>` : '';
 
   el.innerHTML = `
     <label class="card-select-wrap" title="Select">
-      <input type="checkbox" class="card-select-checkbox" data-action="select" ${selectedIds.has(acc.id) ? 'checked' : ''} />
+      <input type="checkbox" class="card-select-checkbox" data-action="select" aria-label="Select ${escAttr(acc.nickname || acc.username)}" ${selectedIds.has(acc.id) ? 'checked' : ''} />
     </label>
     <div class="card-head">
       <div class="card-avatar-wrap">
         <div class="card-avatar" style="background:${avatarColor}">${esc(initials)}</div>
-        <button class="card-avatar-edit" data-action="avatar-color" title="Change color">
+        <button class="card-avatar-edit" data-action="avatar-color" title="Change color" aria-label="Change avatar color">
           <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
           </svg>
@@ -162,7 +164,7 @@ function buildCard(acc) {
       <div class="card-meta">
         <div class="card-nickname">
           ${esc(acc.nickname || acc.username)}
-          <button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${acc.is_favorite ? 'Remove favorite' : 'Add favorite'}">★</button>
+          <button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${acc.is_favorite ? 'true' : 'false'}">${acc.is_favorite ? '★' : '☆'}</button>
         </div>
         <div class="card-username">${esc(maskedUser)}</div>
         ${rankHtml}
@@ -173,25 +175,25 @@ function buildCard(acc) {
       </div>
       <div class="card-actions">
         ${reorderHtml}
-        <button class="card-action-btn" title="Edit" data-action="edit">
+        <button class="card-action-btn" title="Edit" aria-label="Edit account" data-action="edit">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
           </svg>
         </button>
-        <button class="card-action-btn" title="${acc.is_archived ? 'Restore' : 'Archive'}" data-action="${acc.is_archived ? 'restore' : 'archive'}">
+        <button class="card-action-btn" title="${archiveLabel}" aria-label="${archiveLabel} account" data-action="${acc.is_archived ? 'restore' : 'archive'}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/>
           </svg>
         </button>
-        <button class="card-action-btn" title="Export" data-action="export">
+        <button class="card-action-btn" title="Export" aria-label="Export account" data-action="export">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
         </button>
-        <button class="card-action-btn danger" title="Delete" data-action="delete">
+        <button class="card-action-btn danger" title="Delete" aria-label="Delete account" data-action="delete">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"/>
             <path d="M19 6l-1 14H6L5 6"/>
@@ -268,7 +270,7 @@ function openAvatarColorPicker(id, anchorBtn) {
   const picker = document.createElement('div');
   picker.className = 'avatar-color-picker';
   picker.innerHTML = AVATAR_COLORS.map(c =>
-    `<button class="avatar-swatch" style="background:${c}" data-color="${c}"></button>`
+    `<button class="avatar-swatch" style="background:${c}" data-color="${c}" aria-label="Color ${c}"></button>`
   ).join('');
 
   const rect = anchorBtn.getBoundingClientRect();
@@ -637,21 +639,46 @@ function doLaunchAccount(id, nickname) {
 }
 
 // ─── Export ──────────────────────────────────────────────────────────────────
+// Always routed through the Export Options modal so passwords are opt-in,
+// never silently written to a plaintext file — see #export-options-modal.
 
-async function exportAccounts() {
-  const btn = document.getElementById('btn-export');
+let pendingExportRequest = null;   // { type: 'all' | 'selected' | 'single', id? }
+
+function openExportOptionsModal(request) {
+  pendingExportRequest = request;
+  document.getElementById('chk-export-riot-password').checked = false;
+  document.getElementById('chk-export-email-password').checked = false;
+  openModal('export-options');
+}
+
+function exportAccounts() {
+  openExportOptionsModal({ type: 'all' });
+}
+
+document.getElementById('btn-confirm-export').addEventListener('click', async () => {
+  if (!pendingExportRequest) return;
+  const options = {
+    include_password: document.getElementById('chk-export-riot-password').checked,
+    include_email_password: document.getElementById('chk-export-email-password').checked,
+  };
+  const btn = document.getElementById('btn-confirm-export');
   btn.disabled = true;
   try {
-    const r = await api.export_accounts();
-    if (r.success) {
-      setStatus('Accounts exported successfully', 'active');
+    let r;
+    if (pendingExportRequest.type === 'all') {
+      r = await api.export_accounts(options);
+    } else if (pendingExportRequest.type === 'selected') {
+      r = await api.export_selected([...selectedIds], options);
     } else {
-      setStatus(r.error || 'Export failed', 'error');
+      r = await api.export_account(pendingExportRequest.id, options);
     }
+    closeModal('export-options');
+    setStatus(r.success ? 'Accounts exported' : (r.error || 'Export failed'), r.success ? 'active' : 'error');
   } finally {
     btn.disabled = false;
+    pendingExportRequest = null;
   }
-}
+});
 
 function openTracker(id) {
   const acc = accounts.find(a => a.id === id);
@@ -663,11 +690,6 @@ function openTracker(id) {
   api.open_url(url);
 }
 
-async function exportAccount(id) {
-  const r = await api.export_account(id);
-  if (r.success) {
-    setStatus('Account exported', 'active');
-  } else if (r.error !== 'Export cancelled.') {
-    setStatus(r.error || 'Export failed', 'error');
-  }
+function exportAccount(id) {
+  openExportOptionsModal({ type: 'single', id });
 }

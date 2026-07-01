@@ -72,13 +72,14 @@ document.getElementById('btn-manage-tags').addEventListener('click', () => {
 function renderSwatchGrid(containerId, selectedColor) {
   const el = document.getElementById(containerId);
   el.innerHTML = AVATAR_COLORS.map(c =>
-    `<button type="button" class="avatar-swatch ${c === selectedColor ? 'swatch-selected' : ''}" style="background:${c}" data-color="${c}"></button>`
+    `<button type="button" class="avatar-swatch ${c === selectedColor ? 'swatch-selected' : ''}" style="background:${c}" data-color="${c}" aria-label="Color ${c}" aria-pressed="${c === selectedColor ? 'true' : 'false'}"></button>`
   ).join('');
   el.dataset.selected = selectedColor || AVATAR_COLORS[0];
   el.querySelectorAll('.avatar-swatch').forEach(btn => {
     btn.addEventListener('click', () => {
-      el.querySelectorAll('.avatar-swatch').forEach(b => b.classList.remove('swatch-selected'));
+      el.querySelectorAll('.avatar-swatch').forEach(b => { b.classList.remove('swatch-selected'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('swatch-selected');
+      btn.setAttribute('aria-pressed', 'true');
       el.dataset.selected = btn.dataset.color;
     });
   });
@@ -87,13 +88,14 @@ function renderSwatchGrid(containerId, selectedColor) {
 function renderIconGrid(containerId, selectedIcon) {
   const el = document.getElementById(containerId);
   el.innerHTML = CATEGORY_ICONS.map(icon =>
-    `<button type="button" class="icon-swatch ${icon.id === (selectedIcon || '') ? 'swatch-selected' : ''}" data-icon="${icon.id}" title="${icon.id || 'None'}">${icon.svg ? _svgIcon(icon.svg, 15) : '—'}</button>`
+    `<button type="button" class="icon-swatch ${icon.id === (selectedIcon || '') ? 'swatch-selected' : ''}" data-icon="${icon.id}" title="${icon.id || 'None'}" aria-label="Icon: ${icon.id || 'None'}" aria-pressed="${icon.id === (selectedIcon || '') ? 'true' : 'false'}">${icon.svg ? _svgIcon(icon.svg, 15) : '—'}</button>`
   ).join('');
   el.dataset.selected = selectedIcon || '';
   el.querySelectorAll('.icon-swatch').forEach(btn => {
     btn.addEventListener('click', () => {
-      el.querySelectorAll('.icon-swatch').forEach(b => b.classList.remove('swatch-selected'));
+      el.querySelectorAll('.icon-swatch').forEach(b => { b.classList.remove('swatch-selected'); b.setAttribute('aria-pressed', 'false'); });
       btn.classList.add('swatch-selected');
+      btn.setAttribute('aria-pressed', 'true');
       el.dataset.selected = btn.dataset.icon;
     });
   });
@@ -135,10 +137,10 @@ function renderCategoriesList() {
       <span class="manager-item-name">${esc(cat.name)}</span>
       <span class="manager-item-count">${count} account${count === 1 ? '' : 's'}</span>
       <span class="manager-item-actions">
-        <button class="card-action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Move up">${ICON_UP}</button>
-        <button class="card-action-btn" data-act="down" ${idx === categories.length - 1 ? 'disabled' : ''} title="Move down">${ICON_DOWN}</button>
-        <button class="card-action-btn" data-act="edit" title="Edit">${ICON_EDIT}</button>
-        <button class="card-action-btn danger" data-act="delete" title="Delete">${ICON_TRASH}</button>
+        <button class="card-action-btn" data-act="up" ${idx === 0 ? 'disabled' : ''} title="Move up" aria-label="Move ${escAttr(cat.name)} up">${ICON_UP}</button>
+        <button class="card-action-btn" data-act="down" ${idx === categories.length - 1 ? 'disabled' : ''} title="Move down" aria-label="Move ${escAttr(cat.name)} down">${ICON_DOWN}</button>
+        <button class="card-action-btn" data-act="edit" title="Edit" aria-label="Edit ${escAttr(cat.name)}">${ICON_EDIT}</button>
+        <button class="card-action-btn danger" data-act="delete" title="Delete" aria-label="Delete ${escAttr(cat.name)}">${ICON_TRASH}</button>
       </span>
     `;
     row.querySelector('[data-act="up"]').addEventListener('click', () => moveCategory(idx, -1));
@@ -359,9 +361,8 @@ document.getElementById('btn-bulk-restore').addEventListener('click', async () =
   const result = await api.bulk_set_archived([...selectedIds], false);
   if (result.success) { await loadAccounts(); setStatus(`${result.count} account(s) restored`, 'active'); }
 });
-document.getElementById('btn-bulk-export').addEventListener('click', async () => {
-  const result = await api.export_selected([...selectedIds]);
-  setStatus(result.success ? 'Selected accounts exported' : (result.error || 'Export failed'), result.success ? 'active' : 'error');
+document.getElementById('btn-bulk-export').addEventListener('click', () => {
+  openExportOptionsModal({ type: 'selected' });
 });
 
 document.getElementById('btn-bulk-delete').addEventListener('click', () => {
@@ -556,9 +557,9 @@ function renderTagsList() {
       <span class="manager-item-name"></span>
       <span class="manager-item-count">${count} account${count === 1 ? '' : 's'}</span>
       <span class="manager-item-actions">
-        <button class="card-action-btn" data-act="merge" title="Merge into another tag" ${tags.length < 2 ? 'disabled' : ''}>${ICON_MERGE}</button>
-        <button class="card-action-btn" data-act="edit" title="Edit">${ICON_EDIT}</button>
-        <button class="card-action-btn danger" data-act="delete" title="Delete">${ICON_TRASH}</button>
+        <button class="card-action-btn" data-act="merge" title="Merge into another tag" aria-label="Merge ${escAttr(tag.name)} into another tag" ${tags.length < 2 ? 'disabled' : ''}>${ICON_MERGE}</button>
+        <button class="card-action-btn" data-act="edit" title="Edit" aria-label="Edit ${escAttr(tag.name)}">${ICON_EDIT}</button>
+        <button class="card-action-btn danger" data-act="delete" title="Delete" aria-label="Delete ${escAttr(tag.name)}">${ICON_TRASH}</button>
       </span>
     `;
     row.querySelector('[data-act="merge"]').addEventListener('click', () => openTagMergeView(tag.id));
@@ -694,7 +695,7 @@ function renderAccountTagChips() {
     const t = tagById(id);
     if (!t) return '';
     return `<span class="tag-chip" style="color:${t.color};background:${t.color}22;border-color:${t.color}55">
-      ${esc(t.name)}<button type="button" class="tag-chip-remove" data-tag-id="${id}">✕</button>
+      ${esc(t.name)}<button type="button" class="tag-chip-remove" data-tag-id="${id}" aria-label="Remove tag: ${escAttr(t.name)}">✕</button>
     </span>`;
   }).join('');
   el.querySelectorAll('.tag-chip-remove').forEach(btn => {

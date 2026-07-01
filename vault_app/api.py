@@ -278,49 +278,38 @@ class VaultAPI:
                 return _ok()
         return _err("Account not found.")
 
-    def export_account(self, id: str) -> dict:
+    def export_account(self, id: str, options: dict | None = None) -> dict:
         if not self._data:
             return _err("Vault is locked.")
         acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
         if not acc:
             return _err("Account not found.")
-        return self._write_export([acc], f"{acc.get('nickname', 'account')}.txt")
+        return self._write_export([acc], f"{acc.get('nickname', 'account')}.txt", options)
 
-    def export_accounts(self) -> dict:
+    def export_accounts(self, options: dict | None = None) -> dict:
         if not self._data:
             return _err("Vault is locked.")
         accounts = self._data.get("accounts", [])
         if not accounts:
             return _err("No accounts to export.")
-        return self._write_export(accounts, "vault_accounts.txt")
+        return self._write_export(accounts, "vault_accounts.txt", options)
 
-    def export_selected(self, ids: list[str]) -> dict:
+    def export_selected(self, ids: list[str], options: dict | None = None) -> dict:
         if not self._data:
             return _err("Vault is locked.")
         id_set = set(ids)
         accounts = [a for a in self._data.get("accounts", []) if a["id"] in id_set]
         if not accounts:
             return _err("No accounts to export.")
-        return self._write_export(accounts, "selected_accounts.txt")
+        return self._write_export(accounts, "selected_accounts.txt", options)
 
-    def _write_export(self, accounts: list, default_filename: str) -> dict:
-        lines = []
-        for i, acc in enumerate(accounts, 1):
-            lines.append(f"Account {i}: {acc.get('nickname', '')}")
-            lines.append(f"  Riot Username : {acc.get('username', '')}")
-            lines.append(f"  Riot Password : {acc.get('password', '')}")
-            if acc.get('rank'):
-                lines.append(f"  Rank          : {acc.get('rank', '')}")
-            if acc.get('email'):
-                lines.append(f"  Email         : {acc.get('email', '')}")
-            if acc.get('email_password'):
-                lines.append(f"  Email Password: {acc.get('email_password', '')}")
-            if acc.get('email_url'):
-                lines.append(f"  Email Website : {acc.get('email_url', '')}")
-            if acc.get('notes'):
-                lines.append(f"  Notes         : {acc.get('notes', '')}")
-            lines.append("")
-        content = "\n".join(lines)
+    def _write_export(self, accounts: list, default_filename: str, options: dict | None = None) -> dict:
+        opts = options or {}
+        content = organization.format_export_text(
+            accounts,
+            include_password=bool(opts.get("include_password")),
+            include_email_password=bool(opts.get("include_email_password")),
+        )
         try:
             import tempfile, subprocess, os
             tmp = tempfile.NamedTemporaryFile(

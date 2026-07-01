@@ -88,7 +88,7 @@
     <!-- Top bar -->
     <header class="topbar">
       <div class="topbar-left">
-        <button id="btn-sidebar-drawer-toggle" class="btn btn--ghost btn--icon-only hidden" title="Toggle categories">
+        <button id="btn-sidebar-drawer-toggle" class="btn btn--ghost btn--icon-only hidden" title="Toggle categories" aria-label="Toggle categories">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
           </svg>
@@ -100,7 +100,7 @@
         <span class="topbar-title">Account Vault</span>
       </div>
       <div class="topbar-right">
-        <button id="btn-theme" class="btn btn--ghost btn--icon-only" title="Toggle theme">
+        <button id="btn-theme" class="btn btn--ghost btn--icon-only" title="Toggle theme" aria-label="Toggle theme">
           <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
@@ -183,7 +183,7 @@
         <div class="sidebar-section">
           <div class="sidebar-section-header">
             <span class="sidebar-section-title">Categories</span>
-            <button id="btn-sidebar-add-category" class="sidebar-section-action" title="Add category">
+            <button id="btn-sidebar-add-category" class="sidebar-section-action" title="Add category" aria-label="Add category">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           </div>
@@ -243,14 +243,14 @@
             <option value="username_asc">Username: A–Z</option>
             <option value="email_asc">Email: A–Z</option>
           </select>
-          <div class="view-mode-toggle" id="view-mode-toggle">
-            <button class="view-mode-btn active" data-view="grid" title="Comfortable grid">
+          <div class="view-mode-toggle" id="view-mode-toggle" role="group" aria-label="View mode">
+            <button class="view-mode-btn active" data-view="grid" title="Comfortable grid" aria-label="Comfortable grid view" aria-pressed="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             </button>
-            <button class="view-mode-btn" data-view="compact" title="Compact grid">
+            <button class="view-mode-btn" data-view="compact" title="Compact grid" aria-label="Compact grid view" aria-pressed="false">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="4"/><rect x="10" y="3" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/><rect x="3" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="17" y="10" width="4" height="4"/><rect x="3" y="17" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/><rect x="17" y="17" width="4" height="4"/></svg>
             </button>
-            <button class="view-mode-btn" data-view="list" title="List view">
+            <button class="view-mode-btn" data-view="list" title="List view" aria-label="List view" aria-pressed="false">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
             </button>
           </div>
@@ -330,7 +330,7 @@
   <aside id="settings-panel" class="side-panel">
     <div class="panel-header">
       <h2 class="panel-title">Settings</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeSettings()">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeSettings()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -389,7 +389,7 @@
   <div id="account-modal" class="modal hidden">
     <div class="modal-header">
       <h2 class="modal-title" id="account-modal-title">Add Account</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeAccountModal()">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeAccountModal()">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -630,7 +630,7 @@
   <div id="change-pw-modal" class="modal hidden">
     <div class="modal-header">
       <h2 class="modal-title">Change Master Password</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('change-pw')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('change-pw')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -703,7 +703,7 @@
   <div id="remove-pw-modal" class="modal modal--sm hidden">
     <div class="modal-header">
       <h2 class="modal-title">Remove Master Password</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('remove-pw')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('remove-pw')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -728,7 +728,7 @@
   <div id="add-pw-modal" class="modal modal--sm hidden">
     <div class="modal-header">
       <h2 class="modal-title">Add Master Password</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('add-pw')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('add-pw')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -759,8 +759,8 @@
     <button id="btn-bulk-select-all" class="btn btn--ghost">Select All</button>
     <button id="btn-bulk-clear" class="btn btn--ghost">Clear</button>
     <span class="bulk-toolbar-divider"></span>
-    <button id="btn-bulk-favorite" class="btn btn--secondary btn--icon-only" title="Favorite selected">★</button>
-    <button id="btn-bulk-unfavorite" class="btn btn--secondary btn--icon-only" title="Unfavorite selected">☆</button>
+    <button id="btn-bulk-favorite" class="btn btn--secondary btn--icon-only" title="Favorite selected" aria-label="Favorite selected">★</button>
+    <button id="btn-bulk-unfavorite" class="btn btn--secondary btn--icon-only" title="Unfavorite selected" aria-label="Unfavorite selected">☆</button>
     <button id="btn-bulk-category" class="btn btn--secondary btn--icon-text" title="Move to category">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
       Category
@@ -815,12 +815,43 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════ EXPORT OPTIONS MODAL ═══════════════════════ -->
+  <div id="export-options-scrim" class="scrim hidden"></div>
+  <div id="export-options-modal" class="modal modal--sm hidden">
+    <div class="modal-header">
+      <h2 class="modal-title">Export Options</h2>
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('export-options')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">
+        The export file is saved as plain, unencrypted text.
+        <br><span class="text-muted">Passwords are excluded unless you include them below.</span>
+      </p>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chk-export-riot-password" />
+        Include Riot password
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="chk-export-email-password" />
+        Include email recovery password
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn--secondary" onclick="closeModal('export-options')">Cancel</button>
+      <button id="btn-confirm-export" class="btn btn--primary">Export</button>
+    </div>
+  </div>
+
   <!-- ══════════════════════════ FILTERS MODAL ══════════════════════════════ -->
   <div id="filters-scrim" class="scrim hidden"></div>
   <div id="filters-modal" class="modal modal--lg hidden">
     <div class="modal-header">
       <h2 class="modal-title">Filters</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('filters')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('filters')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -898,7 +929,7 @@
   <div id="categories-modal" class="modal modal--lg hidden">
     <div class="modal-header">
       <h2 class="modal-title">Manage Categories</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('categories')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('categories')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
@@ -944,7 +975,7 @@
   <div id="tags-modal" class="modal modal--lg hidden">
     <div class="modal-header">
       <h2 class="modal-title">Manage Tags</h2>
-      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('tags')">
+      <button class="btn btn--ghost btn--icon-only" aria-label="Close" onclick="closeModal('tags')">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>

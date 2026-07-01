@@ -1565,3 +1565,19 @@ html, body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Individual components reset the browser's default outline (outline: none)
+   in favor of their own border/box-shadow focus treatment, but most
+   buttons, links, and custom swatch/icon pickers have no such substitute.
+   This single rule restores a visible ring for keyboard users everywhere
+   else — :focus-visible so mouse clicks don't show it, matching how sighted
+   mouse users already get hover/active feedback instead. */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

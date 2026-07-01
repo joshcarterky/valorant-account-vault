@@ -287,3 +287,26 @@ def bulk_remove_tags(data: dict, ids: Iterable[str], tag_ids: Iterable[str]) -> 
 
 def bulk_delete_accounts(data: dict, ids: Iterable[str]) -> int:
     return sum(1 for account_id in list(ids) if remove_account_everywhere(data, account_id))
+
+
+def format_export_text(accounts: list, include_password: bool = False,
+                        include_email_password: bool = False) -> str:
+    """Plain-text export body. Passwords are omitted unless explicitly opted in."""
+    lines = []
+    for i, acc in enumerate(accounts, 1):
+        lines.append(f"Account {i}: {acc.get('nickname', '')}")
+        lines.append(f"  Riot Username : {acc.get('username', '')}")
+        if include_password:
+            lines.append(f"  Riot Password : {acc.get('password', '')}")
+        if acc.get('rank'):
+            lines.append(f"  Rank          : {acc.get('rank', '')}")
+        if acc.get('email'):
+            lines.append(f"  Email         : {acc.get('email', '')}")
+        if acc.get('email_password') and include_email_password:
+            lines.append(f"  Email Password: {acc.get('email_password', '')}")
+        if acc.get('email_url'):
+            lines.append(f"  Email Website : {acc.get('email_url', '')}")
+        if acc.get('notes'):
+            lines.append(f"  Notes         : {acc.get('notes', '')}")
+        lines.append("")
+    return "\n".join(lines)
