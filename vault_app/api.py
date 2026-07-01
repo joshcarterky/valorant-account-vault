@@ -16,7 +16,7 @@ import threading
 import uuid
 from typing import Any
 
-from vault_app import config, launcher, vault
+from vault_app import config, launcher, organization, vault
 
 logging.basicConfig(
     filename=str(__import__('pathlib').Path.home() / '.valorant_vault' / 'debug.log'),
@@ -195,11 +195,13 @@ class VaultAPI:
 
     def add_account(
         self, nickname: str, username: str, password: str,
-        notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = ""
+        notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
+        category_id: str | None = None, tag_ids: list[str] | None = None,
     ) -> dict:
         _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
         if not self._data:
             return _err("Vault is locked.")
+        now = organization.now_iso()
         account: dict[str, Any] = {
             "id": str(uuid.uuid4()),
             "nickname": nickname.strip(),
@@ -210,6 +212,15 @@ class VaultAPI:
             "rank": rank.strip(),
             "password": password,
             "notes": notes.strip(),
+            "category_id": category_id,
+            "tag_ids": list(tag_ids) if tag_ids else [],
+            "is_favorite": False,
+            "is_archived": False,
+            "launch_count": 0,
+            "created_at": now,
+            "updated_at": now,
+            "last_used_at": None,
+            "manual_order": len(self._data["accounts"]),
         }
         self._data["accounts"].append(account)
         _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
@@ -233,6 +244,8 @@ class VaultAPI:
         email_password: str = "",
         email_url: str = "",
         rank: str = "",
+        category_id: str | None = None,
+        tag_ids: list[str] | None = None,
     ) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -248,6 +261,10 @@ class VaultAPI:
                 if password:
                     acc["password"] = password
                 acc["notes"] = notes.strip()
+                acc["category_id"] = category_id
+                if tag_ids is not None:
+                    acc["tag_ids"] = list(tag_ids)
+                acc["updated_at"] = organization.now_iso()
                 self._flush()
                 return _ok()
         return _err("Account not found.")
@@ -304,12 +321,267 @@ class VaultAPI:
     def delete_account(self, id: str) -> dict:
         if not self._data:
             return _err("Vault is locked.")
-        before = len(self._data["accounts"])
-        self._data["accounts"] = [a for a in self._data["accounts"] if a["id"] != id]
-        if len(self._data["accounts"]) == before:
+        if not organization.remove_account_everywhere(self._data, id):
             return _err("Account not found.")
         self._flush()
         return _ok()
+
+    # ─── Categories ───────────────────────────────────────────────────────────
+
+    def get_categories(self) -> list[dict]:
+        if not self._data:
+            return []
+        return list(self._data.get("categories", []))
+
+    def add_category(self, name: str, description: str = "", color: str = "#FF4655", icon: str = "") -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            category = organization.add_category(self._data, name, description, color, icon)
+            self._flush()
+            return _ok(category=category)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("add_category FAILED: %s", exc, exc_info=True)
+            return _err("Failed to add category.")
+
+    def update_category(
+        self, id: str, name: str | None = None, description: str | None = None,
+        color: str | None = None, icon: str | None = None,
+    ) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            category = organization.update_category(self._data, id, name, description, color, icon)
+            self._flush()
+            return _ok(category=category)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("update_category FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update category.")
+
+    def delete_category(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.delete_category(self._data, id)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("delete_category FAILED: %s", exc, exc_info=True)
+            return _err("Failed to delete category.")
+
+    def reorder_categories(self, ordered_ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.reorder_categories(self._data, ordered_ids)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("reorder_categories FAILED: %s", exc, exc_info=True)
+            return _err("Failed to reorder categories.")
+
+    # ─── Tags ─────────────────────────────────────────────────────────────────
+
+    def get_tags(self) -> list[dict]:
+        if not self._data:
+            return []
+        return list(self._data.get("tags", []))
+
+    def add_tag(self, name: str, color: str = "#5B6EE8") -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            tag = organization.add_tag(self._data, name, color)
+            self._flush()
+            return _ok(tag=tag)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("add_tag FAILED: %s", exc, exc_info=True)
+            return _err("Failed to add tag.")
+
+    def update_tag(self, id: str, name: str | None = None, color: str | None = None) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            tag = organization.update_tag(self._data, id, name, color)
+            self._flush()
+            return _ok(tag=tag)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("update_tag FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update tag.")
+
+    def delete_tag(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.delete_tag(self._data, id)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("delete_tag FAILED: %s", exc, exc_info=True)
+            return _err("Failed to delete tag.")
+
+    def merge_tags(self, from_id: str, to_id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.merge_tags(self._data, from_id, to_id)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("merge_tags FAILED: %s", exc, exc_info=True)
+            return _err("Failed to merge tags.")
+
+    # ─── Saved Views ────────────────────────────────────────────────────────────
+
+    def get_saved_views(self) -> list[dict]:
+        if not self._data:
+            return []
+        return list(self._data.get("saved_views", []))
+
+    def add_saved_view(self, name: str, snapshot: dict, is_pinned: bool = False) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            view = organization.add_saved_view(self._data, name, snapshot, is_pinned)
+            self._flush()
+            return _ok(view=view)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("add_saved_view FAILED: %s", exc, exc_info=True)
+            return _err("Failed to save view.")
+
+    def update_saved_view(
+        self, id: str, name: str | None = None, snapshot: dict | None = None,
+        is_pinned: bool | None = None,
+    ) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            view = organization.update_saved_view(self._data, id, name, snapshot, is_pinned)
+            self._flush()
+            return _ok(view=view)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("update_saved_view FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update saved view.")
+
+    def delete_saved_view(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.delete_saved_view(self._data, id)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("delete_saved_view FAILED: %s", exc, exc_info=True)
+            return _err("Failed to delete saved view.")
+
+    # ─── Manual ordering ────────────────────────────────────────────────────────
+
+    def set_account_order(self, scope_key: str, ordered_ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            organization.set_account_order(self._data, scope_key, ordered_ids)
+            self._flush()
+            return _ok()
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("set_account_order FAILED: %s", exc, exc_info=True)
+            return _err("Failed to save order.")
+
+    # ─── Bulk account operations ────────────────────────────────────────────────
+
+    def bulk_set_favorite(self, ids: list[str], is_favorite: bool) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_set_favorite(self._data, ids, is_favorite)
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("bulk_set_favorite FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update favorites.")
+
+    def bulk_set_archived(self, ids: list[str], is_archived: bool) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_set_archived(self._data, ids, is_archived)
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("bulk_set_archived FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update archive status.")
+
+    def bulk_move_to_category(self, ids: list[str], category_id: str | None) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_move_to_category(self._data, ids, category_id)
+            self._flush()
+            return _ok(count=count)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("bulk_move_to_category FAILED: %s", exc, exc_info=True)
+            return _err("Failed to move accounts.")
+
+    def bulk_add_tags(self, ids: list[str], tag_ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_add_tags(self._data, ids, tag_ids)
+            self._flush()
+            return _ok(count=count)
+        except organization.OrgError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("bulk_add_tags FAILED: %s", exc, exc_info=True)
+            return _err("Failed to add tags.")
+
+    def bulk_remove_tags(self, ids: list[str], tag_ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_remove_tags(self._data, ids, tag_ids)
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("bulk_remove_tags FAILED: %s", exc, exc_info=True)
+            return _err("Failed to remove tags.")
+
+    def bulk_delete_accounts(self, ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = organization.bulk_delete_accounts(self._data, ids)
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("bulk_delete_accounts FAILED: %s", exc, exc_info=True)
+            return _err("Failed to delete accounts.")
 
     # ─── Launcher ─────────────────────────────────────────────────────────────
 
@@ -324,12 +596,18 @@ class VaultAPI:
             if self.window:
                 safe = json.dumps(msg)
                 self.window.evaluate_js(f"window.__onLaunchStatus({safe})")
-            if msg.startswith("Credentials submitted") and self.window:
-                def _close():
-                    import time
-                    time.sleep(2)
-                    self.window.destroy()
-                threading.Thread(target=_close, daemon=True).start()
+            if msg.startswith("Credentials submitted"):
+                organization.record_successful_launch(acc)
+                try:
+                    self._flush()
+                except Exception as exc:
+                    _log.error("Failed to persist launch tracking: %s", exc, exc_info=True)
+                if self.window:
+                    def _close():
+                        import time
+                        time.sleep(2)
+                        self.window.destroy()
+                    threading.Thread(target=_close, daemon=True).start()
 
         threading.Thread(
             target=self._launch_elevated,
