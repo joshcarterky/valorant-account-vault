@@ -1,0 +1,16 @@
+# Valorant Account Vault — Python dependencies
+# Install with: pip install -r requirements.txt
+# Requires Python 3.11+
+
+# UI shell — uses OS WebView2 (built into Windows 10/11)
+pywebview>=4.4.1
+
+# Encryption — PBKDF2-HMAC-SHA256 key derivation + Fernet (AES-128-CBC)
+cryptography>=42.0.0
+
+# Windows UI automation (keyboard/mouse simulation)
+pyautogui>=0.9.54
+pygetwindow>=0.0.9
+
+# Clipboard-based typing for passwords with special characters (Windows)
+pyperclip>=1.9.0

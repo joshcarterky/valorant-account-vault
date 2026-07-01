@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# PyInstaller / Inno Setup build output
+build/
+dist/
+test builds/
+*.exe
+
+# Local vault / runtime state (never commit real credentials)
+*.enc
+*.enc.bak-*
+debug.log
+*.status
+config.json
+
+# Editor / local machine settings
+.claude/settings.local.json

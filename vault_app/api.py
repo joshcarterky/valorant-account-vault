@@ -1,0 +1,423 @@
+"""
+pywebview JS ↔ Python bridge.
+
+All public methods are callable from JavaScript as:
+    await window.pywebview.api.method_name(args)
+
+Return values must be JSON-serialisable.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import secrets
+import threading
+import uuid
+from typing import Any
+
+from vault_app import config, launcher, vault
+
+logging.basicConfig(
+    filename=str(__import__('pathlib').Path.home() / '.valorant_vault' / 'debug.log'),
+    level=logging.DEBUG,
+    format='%(asctime)s %(threadName)s %(message)s',
+)
+_log = logging.getLogger(__name__)
+
+
+class VaultAPI:
+    def __init__(self) -> None:
+        self.window = None          # set by main.py after window creation
+        self._password: str | None = None
+        self._data: dict | None = None
+        self._cfg: dict = config.load_config()
+        self._auto_key_iterations: int = vault._AUTO_KEY_ITERATIONS
+
+    # ─── Vault info ───────────────────────────────────────────────────────────
+
+    def get_vault_info(self) -> dict:
+        """Return vault existence and protection mode — called on startup."""
+        return _ok(
+            exists=vault.vault_exists(config.VAULT_FILE),
+            protected=bool(self._cfg.get("protected", True)),
+        )
+
+    # ─── Vault lifecycle ──────────────────────────────────────────────────────
+
+    def vault_exists(self) -> bool:
+        return vault.vault_exists(config.VAULT_FILE)
+
+    def create_vault_protected(self, password: str) -> dict:
+        if len(password) < 6:
+            return _err("Password must be at least 6 characters.")
+        try:
+            _log.debug('create_vault_protected: creating vault at %s', config.VAULT_FILE)
+            vault.create_vault(password, config.VAULT_FILE)
+            _log.debug('create_vault_protected: vault created OK')
+            self._password = password
+            self._data = {"accounts": []}
+            self._cfg["protected"] = True
+            self._cfg["auto_key"] = ""
+            config.save_config(self._cfg)
+            return _ok()
+        except Exception as exc:
+            _log.error('create_vault_protected FAILED: %s', exc, exc_info=True)
+            return _err(str(exc))
+
+    def create_vault_unprotected(self) -> dict:
+        try:
+            auto_key = secrets.token_hex(32)
+            vault.create_vault(auto_key, config.VAULT_FILE, iterations=vault._AUTO_KEY_ITERATIONS)
+            self._password = auto_key
+            self._auto_key_iterations = vault._AUTO_KEY_ITERATIONS
+            self._data = {"accounts": []}
+            self._cfg["protected"] = False
+            self._cfg["auto_key"] = auto_key
+            config.save_config(self._cfg)
+            return _ok()
+        except Exception as exc:
+            return _err(str(exc))
+
+    def auto_unlock(self) -> dict:
+        auto_key = self._cfg.get("auto_key", "")
+        if not auto_key:
+            return _err("No auto-key found. Vault may be corrupted.")
+        try:
+            try:
+                data = vault.load_vault_with_iterations(
+                    auto_key, config.VAULT_FILE, vault._AUTO_KEY_ITERATIONS
+                )
+                iterations = vault._AUTO_KEY_ITERATIONS
+            except vault.InvalidPasswordError:
+                data = vault.load_vault(auto_key, config.VAULT_FILE)
+                iterations = vault._PBKDF2_ITERATIONS
+            self._data = data
+            self._password = auto_key
+            self._auto_key_iterations = iterations
+            return _ok()
+        except vault.InvalidPasswordError:
+            return _err("Auto-unlock failed. Vault may be corrupted.")
+        except Exception as exc:
+            return _err(str(exc))
+
+    def unlock_vault(self, password: str) -> dict:
+        try:
+            self._data = vault.load_vault(password, config.VAULT_FILE)
+            self._password = password
+            return _ok()
+        except vault.InvalidPasswordError:
+            return _err("Incorrect master password.")
+        except Exception as exc:
+            return _err(str(exc))
+
+    def lock_vault(self) -> dict:
+        self._password = None
+        self._data = None
+        return _ok()
+
+    def change_password(self, old_password: str, new_password: str) -> dict:
+        if len(new_password) < 6:
+            return _err("New password must be at least 6 characters.")
+        try:
+            vault.change_password(old_password, new_password, config.VAULT_FILE)
+            self._password = new_password
+            self._cfg["protected"] = True
+            self._cfg["auto_key"] = ""
+            config.save_config(self._cfg)
+            return _ok()
+        except vault.InvalidPasswordError:
+            return _err("Current password is incorrect.")
+        except Exception as exc:
+            return _err(str(exc))
+
+    def remove_password(self, current_password: str) -> dict:
+        """Switch a password-protected vault to unprotected (auto-key) mode."""
+        try:
+            auto_key = secrets.token_hex(32)
+            vault.change_password(current_password, auto_key, config.VAULT_FILE)
+            self._password = auto_key
+            self._cfg["protected"] = False
+            self._cfg["auto_key"] = auto_key
+            config.save_config(self._cfg)
+            return _ok()
+        except vault.InvalidPasswordError:
+            return _err("Incorrect master password.")
+        except Exception as exc:
+            return _err(str(exc))
+
+    def add_password(self, new_password: str) -> dict:
+        """Switch an unprotected vault to password-protected mode."""
+        if len(new_password) < 6:
+            return _err("Password must be at least 6 characters.")
+        if not self._password:
+            return _err("Vault is not unlocked.")
+        try:
+            vault.change_password(self._password, new_password, config.VAULT_FILE)
+            self._password = new_password
+            self._cfg["protected"] = True
+            self._cfg["auto_key"] = ""
+            config.save_config(self._cfg)
+            return _ok()
+        except Exception as exc:
+            return _err(str(exc))
+
+    # ─── Accounts CRUD ────────────────────────────────────────────────────────
+
+    def get_accounts(self) -> list[dict]:
+        _log.debug('get_accounts called: self._data=%r', self._data)
+        if self._data is None:
+            return []
+        result = [_strip_password(a) for a in self._data.get("accounts", [])]
+        _log.debug('get_accounts returning %d accounts', len(result))
+        return result
+
+    def open_url(self, url: str) -> dict:
+        import webbrowser
+        webbrowser.open(url)
+        return _ok()
+
+    def get_account_password(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
+        if not acc:
+            return _err("Account not found.")
+        return _ok(password=acc.get("password", ""))
+
+    def get_account_for_edit(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
+        if not acc:
+            return _err("Account not found.")
+        return _ok(**acc)
+
+    def add_account(
+        self, nickname: str, username: str, password: str,
+        notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = ""
+    ) -> dict:
+        _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
+        if not self._data:
+            return _err("Vault is locked.")
+        account: dict[str, Any] = {
+            "id": str(uuid.uuid4()),
+            "nickname": nickname.strip(),
+            "username": username.strip(),
+            "email": email.strip(),
+            "email_password": email_password,
+            "email_url": email_url.strip(),
+            "rank": rank.strip(),
+            "password": password,
+            "notes": notes.strip(),
+        }
+        self._data["accounts"].append(account)
+        _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
+        try:
+            self._flush()
+            _log.debug('add_account flush succeeded')
+        except Exception as exc:
+            _log.error('add_account flush FAILED: %s', exc, exc_info=True)
+            return _err(f"Failed to save account: {exc}")
+        _log.debug('add_account returning ok id=%s', account["id"])
+        return _ok(id=account["id"])
+
+    def update_account(
+        self,
+        id: str,
+        nickname: str,
+        username: str,
+        password: str,
+        notes: str = "",
+        email: str = "",
+        email_password: str = "",
+        email_url: str = "",
+        rank: str = "",
+    ) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        for acc in self._data["accounts"]:
+            if acc["id"] == id:
+                acc["nickname"] = nickname.strip()
+                acc["username"] = username.strip()
+                acc["email"] = email.strip()
+                acc["email_url"] = email_url.strip()
+                acc["rank"] = rank.strip()
+                if email_password:
+                    acc["email_password"] = email_password
+                if password:
+                    acc["password"] = password
+                acc["notes"] = notes.strip()
+                self._flush()
+                return _ok()
+        return _err("Account not found.")
+
+    def export_account(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
+        if not acc:
+            return _err("Account not found.")
+        return self._write_export([acc], f"{acc.get('nickname', 'account')}.txt")
+
+    def export_accounts(self) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        accounts = self._data.get("accounts", [])
+        if not accounts:
+            return _err("No accounts to export.")
+        return self._write_export(accounts, "vault_accounts.txt")
+
+    def _write_export(self, accounts: list, default_filename: str) -> dict:
+        lines = []
+        for i, acc in enumerate(accounts, 1):
+            lines.append(f"Account {i}: {acc.get('nickname', '')}")
+            lines.append(f"  Riot Username : {acc.get('username', '')}")
+            lines.append(f"  Riot Password : {acc.get('password', '')}")
+            if acc.get('rank'):
+                lines.append(f"  Rank          : {acc.get('rank', '')}")
+            if acc.get('email'):
+                lines.append(f"  Email         : {acc.get('email', '')}")
+            if acc.get('email_password'):
+                lines.append(f"  Email Password: {acc.get('email_password', '')}")
+            if acc.get('email_url'):
+                lines.append(f"  Email Website : {acc.get('email_url', '')}")
+            if acc.get('notes'):
+                lines.append(f"  Notes         : {acc.get('notes', '')}")
+            lines.append("")
+        content = "\n".join(lines)
+        try:
+            import tempfile, subprocess, os
+            tmp = tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8",
+                suffix=".txt",
+                prefix=default_filename.replace(".txt", "_"),
+                delete=False,
+            )
+            tmp.write(content)
+            tmp.close()
+            subprocess.Popen(["notepad.exe", tmp.name])
+            return _ok(path=tmp.name)
+        except Exception as exc:
+            return _err(str(exc))
+
+    def delete_account(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        before = len(self._data["accounts"])
+        self._data["accounts"] = [a for a in self._data["accounts"] if a["id"] != id]
+        if len(self._data["accounts"]) == before:
+            return _err("Account not found.")
+        self._flush()
+        return _ok()
+
+    # ─── Launcher ─────────────────────────────────────────────────────────────
+
+    def launch_account(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
+        if acc is None:
+            return _err("Account not found.")
+
+        def _status(msg: str) -> None:
+            if self.window:
+                safe = json.dumps(msg)
+                self.window.evaluate_js(f"window.__onLaunchStatus({safe})")
+            if msg.startswith("Credentials submitted") and self.window:
+                def _close():
+                    import time
+                    time.sleep(2)
+                    self.window.destroy()
+                threading.Thread(target=_close, daemon=True).start()
+
+        threading.Thread(
+            target=self._launch_elevated,
+            args=(acc["username"], acc["password"], _status),
+            daemon=True,
+        ).start()
+        return _ok()
+
+    def _launch_elevated(self, username: str, password: str, status_cb) -> None:
+        import tempfile, subprocess, time, sys, ctypes
+
+        exe = sys.executable
+        # Write credentials to a temp file
+        creds = {"riot_path": self._cfg.get("riot_client_path", ""),
+                 "username": username, "password": password}
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json",
+                                          delete=False, encoding="utf-8")
+        json.dump(creds, tmp)
+        tmp.close()
+        creds_path = tmp.name
+        status_path = creds_path + ".status"
+
+        status_cb("Waiting for elevation approval…")
+
+        # Launch our own exe in headless mode, elevated via runas (one UAC prompt)
+        ret = ctypes.windll.shell32.ShellExecuteW(
+            None, "runas", exe, f'--headless-launch "{creds_path}"', None, 0)
+        if ret <= 32:
+            status_cb("⚠ Elevation was cancelled or failed.")
+            try: os.remove(creds_path)
+            except: pass
+            return
+
+        status_cb("Launching Riot Client…")
+        last = ""
+        for _ in range(90):
+            time.sleep(1)
+            try:
+                with open(status_path, "r", encoding="utf-8") as f:
+                    msg = f.read().strip()
+                if msg and msg != last:
+                    last = msg
+                    status_cb(msg)
+                if msg.startswith("Credentials submitted") or msg.startswith("⚠"):
+                    break
+            except FileNotFoundError:
+                pass
+
+        for p in (creds_path, status_path):
+            try: os.remove(p)
+            except: pass
+
+    # ─── Settings ─────────────────────────────────────────────────────────────
+
+    def get_config(self) -> dict:
+        # Never expose auto_key to the frontend
+        return {k: v for k, v in self._cfg.items() if k != "auto_key"}
+
+    def save_config(self, riot_client_path: str) -> dict:
+        self._cfg["riot_client_path"] = riot_client_path.strip()
+        config.save_config(self._cfg)
+        return _ok()
+
+    # ─── Internal ─────────────────────────────────────────────────────────────
+
+    def _flush(self) -> None:
+        if self._password and self._data is not None:
+            if self._cfg.get("protected", True):
+                vault.save_vault(self._password, config.VAULT_FILE, self._data)
+            else:
+                vault.save_vault_with_iterations(
+                    self._password, config.VAULT_FILE, self._data, self._auto_key_iterations
+                )
+
+    def _js_callback(self, fn: str, payload: dict) -> None:
+        if self.window:
+            self.window.evaluate_js(f"window.{fn}({json.dumps(payload)})")
+
+
+# ─── Helpers ──────────────────────────────────────────────────────────────────
+
+def _ok(**kwargs) -> dict:
+    return {"success": True, **kwargs}
+
+
+def _err(message: str) -> dict:
+    return {"success": False, "error": message}
+
+
+def _strip_password(acc: dict) -> dict:
+    return {k: v for k, v in acc.items() if k != "password"}
