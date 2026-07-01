@@ -200,6 +200,7 @@ class VaultAPI:
         self, nickname: str, username: str, password: str,
         notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
         category_id: str | None = None, tag_ids: list[str] | None = None,
+        tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
     ) -> dict:
         _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
         if not self._data:
@@ -217,8 +218,9 @@ class VaultAPI:
             "notes": notes.strip(),
             "category_id": category_id,
             "tag_ids": list(tag_ids) if tag_ids else [],
-            "is_favorite": False,
-            "is_archived": False,
+            "tracker_url": tracker_url.strip(),
+            "is_favorite": bool(is_favorite),
+            "is_archived": bool(is_archived),
             "launch_count": 0,
             "created_at": now,
             "updated_at": now,
@@ -249,6 +251,9 @@ class VaultAPI:
         rank: str = "",
         category_id: str | None = None,
         tag_ids: list[str] | None = None,
+        tracker_url: str = "",
+        is_favorite: bool = False,
+        is_archived: bool = False,
     ) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -267,6 +272,9 @@ class VaultAPI:
                 acc["category_id"] = category_id
                 if tag_ids is not None:
                     acc["tag_ids"] = list(tag_ids)
+                acc["tracker_url"] = tracker_url.strip()
+                acc["is_favorite"] = bool(is_favorite)
+                acc["is_archived"] = bool(is_archived)
                 acc["updated_at"] = organization.now_iso()
                 self._flush()
                 return _ok()

@@ -486,11 +486,12 @@ function setStatus(text, dotClass = '') {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const modals = ['account', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
+  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
   for (const name of modals) {
     const el = document.getElementById(`${name}-modal`);
     if (el && !el.classList.contains('hidden')) {
       if (name === 'launch' && document.getElementById('btn-close-launch').disabled) return;
+      if (name === 'account') { closeAccountModal(); return; }
       closeModal(name);
       return;
     }

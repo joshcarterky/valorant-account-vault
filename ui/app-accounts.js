@@ -10,6 +10,8 @@ let editingId = null;
 let pendingDeleteId = null;
 let searchQuery = '';
 let sortOrder = 'default';
+let selectedAccountTagIds = [];
+let accountFormSnapshot = null;
 
 // ─── Account grid ────────────────────────────────────────────────────────────
 
@@ -17,6 +19,7 @@ async function loadAccounts() {
   const raw = await api.get_accounts();
   const lu  = JSON.parse(localStorage.getItem('vault-last-used') || '{}');
   accounts  = raw.map(a => ({ ...a, last_used: lu[a.id] || 0 }));
+  await loadOrganizationData();
   renderGrid();
 }
 
@@ -131,6 +134,21 @@ function buildCard(acc) {
     ? `<a class="card-email" href="mailto:${esc(acc.email)}" title="Open email client">${esc(acc.email)}</a>`
     : '';
   const rankHtml   = acc.rank ? `<span class="card-rank">${esc(acc.rank)}</span>` : '';
+  const category   = acc.category_id ? categoryById(acc.category_id) : null;
+  const categoryHtml = category
+    ? `<span class="category-badge" style="color:${category.color};background:${category.color}22;border-color:${category.color}55">${iconSvg(category.icon, 10)}${esc(category.name)}</span>`
+    : '';
+  const tagIds = acc.tag_ids || [];
+  const visibleTagIds = tagIds.slice(0, 3);
+  const overflowCount = tagIds.length - visibleTagIds.length;
+  const tagsHtml = tagIds.length
+    ? `<div class="card-tag-row">${visibleTagIds.map(id => {
+        const t = tagById(id);
+        return t ? `<span class="tag-chip tag-chip--sm" style="color:${t.color};background:${t.color}22;border-color:${t.color}55">${esc(t.name)}</span>` : '';
+      }).join('')}${overflowCount > 0 ? `<span class="tag-chip tag-chip--sm tag-chip--overflow">+${overflowCount}</span>` : ''}</div>`
+    : '';
+  const favoriteHtml = acc.is_favorite ? `<span class="card-favorite-badge" title="Favorite">★</span>` : '';
+  const archivedHtml = acc.is_archived ? `<span class="card-archived-badge">Archived</span>` : '';
   const notesHtml  = acc.notes ? `<p class="card-notes">${esc(acc.notes)}</p>` : '';
   const lastUsed   = timeAgo(acc.last_used);
   const lastUsedHtml = lastUsed ? `<span class="card-last-used">Last used: ${lastUsed}</span>` : '';
@@ -146,9 +164,11 @@ function buildCard(acc) {
         </button>
       </div>
       <div class="card-meta">
-        <div class="card-nickname">${esc(acc.nickname || acc.username)}</div>
+        <div class="card-nickname">${esc(acc.nickname || acc.username)}${favoriteHtml}</div>
         <div class="card-username">${esc(maskedUser)}</div>
         ${rankHtml}
+        ${categoryHtml}
+        ${archivedHtml}
         ${emailHtml}
         ${lastUsedHtml}
       </div>
@@ -176,6 +196,7 @@ function buildCard(acc) {
         </button>
       </div>
     </div>
+    ${tagsHtml}
     ${notesHtml}
     <div class="card-copy-row">
       <button class="btn-copy" data-action="copy-user" title="Copy username">
@@ -292,12 +313,20 @@ document.getElementById('inp-sort').addEventListener('change', e => {
 
 document.getElementById('account-scrim').addEventListener('click', closeAccountModal);
 document.getElementById('btn-cancel-account').addEventListener('click', closeAccountModal);
-document.getElementById('btn-save-account').addEventListener('click', saveAccount);
+document.getElementById('btn-save-account').addEventListener('click', () => saveAccount(false));
+document.getElementById('btn-save-launch-account').addEventListener('click', () => saveAccount(true));
 document.getElementById('btn-toggle-pw').addEventListener('click', togglePwVisibility);
 document.getElementById('btn-toggle-email-pw').addEventListener('click', toggleEmailPwVisibility);
-document.getElementById('inp-email').addEventListener('input', updateEmailLink);
+document.getElementById('inp-email').addEventListener('input', () => { updateEmailLink(); checkDuplicateEmail(); });
+document.getElementById('inp-username').addEventListener('input', checkDuplicateUsername);
 document.getElementById('inp-email-provider').addEventListener('change', onProviderChange);
 document.getElementById('inp-email-custom-url').addEventListener('input', updateEmailLink);
+document.getElementById('btn-add-tag-to-account').addEventListener('click', e => openTagPickerForAccount(e.currentTarget));
+document.getElementById('discard-confirm-scrim').addEventListener('click', () => closeModal('discard-confirm'));
+document.getElementById('btn-confirm-discard').addEventListener('click', () => {
+  closeModal('discard-confirm');
+  closeModal('account');
+});
 
 function openAddModal() {
   editingId = null;
@@ -309,16 +338,25 @@ function openAddModal() {
   document.getElementById('inp-email-password').value = '';
   document.getElementById('inp-password').value = '';
   document.getElementById('inp-notes').value = '';
+  document.getElementById('inp-tracker-url').value = '';
   document.getElementById('inp-email-provider').value = '';
   document.getElementById('inp-email-custom-url').value = '';
   document.getElementById('email-custom-url-group').style.display = 'none';
   document.getElementById('inp-rank').value = '';
+  document.getElementById('inp-favorite').checked = false;
+  document.getElementById('inp-archived').checked = false;
+  populateCategorySelect('');
+  selectedAccountTagIds = [];
+  renderAccountTagChips();
   document.getElementById('pw-keep-hint').classList.add('hidden');
   document.getElementById('pw-req-star').classList.remove('hidden');
   document.getElementById('btn-save-account').textContent = 'Save Account';
   clearMsg(document.getElementById('account-modal-error'));
+  clearMsg(document.getElementById('dup-username-warning'));
+  clearMsg(document.getElementById('dup-email-warning'));
   updateEmailLink();
   openModal('account');
+  accountFormSnapshot = captureAccountFormSnapshot();
   setTimeout(() => document.getElementById('inp-nickname').focus(), 60);
 }
 
@@ -335,6 +373,12 @@ async function openEditModal(id) {
   document.getElementById('inp-email-password').value = acc.email_password || '';
   document.getElementById('inp-password').value = acc.password || '';
   document.getElementById('inp-notes').value = acc.notes || '';
+  document.getElementById('inp-tracker-url').value = acc.tracker_url || '';
+  document.getElementById('inp-favorite').checked = !!acc.is_favorite;
+  document.getElementById('inp-archived').checked = !!acc.is_archived;
+  populateCategorySelect(acc.category_id || '');
+  selectedAccountTagIds = [...(acc.tag_ids || [])];
+  renderAccountTagChips();
 
   // Restore email provider
   const savedUrl = acc.email_url || '';
@@ -359,14 +403,62 @@ async function openEditModal(id) {
   document.getElementById('pw-req-star').classList.add('hidden');
   document.getElementById('btn-save-account').textContent = 'Update Account';
   clearMsg(document.getElementById('account-modal-error'));
+  clearMsg(document.getElementById('dup-username-warning'));
+  clearMsg(document.getElementById('dup-email-warning'));
   updateEmailLink();
   openModal('account');
+  accountFormSnapshot = captureAccountFormSnapshot();
   setTimeout(() => document.getElementById('inp-nickname').focus(), 60);
 }
 
-function closeAccountModal() { closeModal('account'); }
+function captureAccountFormSnapshot() {
+  return JSON.stringify({
+    nickname: document.getElementById('inp-nickname').value,
+    username: document.getElementById('inp-username').value,
+    rank: document.getElementById('inp-rank').value,
+    email: document.getElementById('inp-email').value,
+    emailPassword: document.getElementById('inp-email-password').value,
+    emailProvider: document.getElementById('inp-email-provider').value,
+    emailCustomUrl: document.getElementById('inp-email-custom-url').value,
+    password: document.getElementById('inp-password').value,
+    notes: document.getElementById('inp-notes').value,
+    trackerUrl: document.getElementById('inp-tracker-url').value,
+    categoryId: document.getElementById('inp-category').value,
+    tagIds: [...selectedAccountTagIds].sort(),
+    favorite: document.getElementById('inp-favorite').checked,
+    archived: document.getElementById('inp-archived').checked,
+  });
+}
 
-async function saveAccount() {
+function hasUnsavedAccountChanges() {
+  return accountFormSnapshot !== null && accountFormSnapshot !== captureAccountFormSnapshot();
+}
+
+function closeAccountModal() {
+  if (hasUnsavedAccountChanges()) {
+    openModal('discard-confirm');
+    return;
+  }
+  closeModal('account');
+}
+
+function checkDuplicateUsername() {
+  const username = document.getElementById('inp-username').value.trim().toLowerCase();
+  const warnEl = document.getElementById('dup-username-warning');
+  const dupe = username && accounts.find(a => a.id !== editingId && (a.username || '').trim().toLowerCase() === username);
+  if (dupe) showMsg(warnEl, `Another account ("${dupe.nickname || dupe.username}") already uses this username.`);
+  else clearMsg(warnEl);
+}
+
+function checkDuplicateEmail() {
+  const email = document.getElementById('inp-email').value.trim().toLowerCase();
+  const warnEl = document.getElementById('dup-email-warning');
+  const dupe = email && accounts.find(a => a.id !== editingId && (a.email || '').trim().toLowerCase() === email);
+  if (dupe) showMsg(warnEl, `Another account ("${dupe.nickname || dupe.username}") already uses this email.`);
+  else clearMsg(warnEl);
+}
+
+async function saveAccount(thenLaunch) {
   const errEl         = document.getElementById('account-modal-error');
   const nickname      = document.getElementById('inp-nickname').value.trim();
   const username      = document.getElementById('inp-username').value.trim();
@@ -375,6 +467,10 @@ async function saveAccount() {
   const password      = document.getElementById('inp-password').value;
   const notes    = document.getElementById('inp-notes').value.trim();
   const rank     = document.getElementById('inp-rank').value;
+  const trackerUrl = document.getElementById('inp-tracker-url').value.trim();
+  const categoryId = document.getElementById('inp-category').value || null;
+  const favorite = document.getElementById('inp-favorite').checked;
+  const archived = document.getElementById('inp-archived').checked;
   clearMsg(errEl);
 
   if (!username) { showMsg(errEl, 'Riot username is required.'); return; }
@@ -383,16 +479,21 @@ async function saveAccount() {
   const emailUrl = getEmailUrl();
 
   const btn = document.getElementById('btn-save-account');
+  const launchBtn = document.getElementById('btn-save-launch-account');
   btn.disabled = true;
+  launchBtn.disabled = true;
   try {
     const result = editingId
-      ? await api.update_account(editingId, nickname, username, password, notes, email, emailPassword, emailUrl, rank)
-      : await api.add_account(nickname, username, password, notes, email, emailPassword, emailUrl, rank);
+      ? await api.update_account(editingId, nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived)
+      : await api.add_account(nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived);
 
     if (result.success) {
-      closeAccountModal();
+      const savedId = editingId || result.id;
+      const savedNickname = nickname || username;
+      closeModal('account');
       await loadAccounts();
-      setStatus(editingId ? `"${nickname}" updated` : `"${nickname}" added`, 'active');
+      setStatus(editingId ? `"${savedNickname}" updated` : `"${savedNickname}" added`, 'active');
+      if (thenLaunch) launchAccount(savedId, savedNickname);
     } else {
       showMsg(errEl, result.error || 'Failed to save account.');
     }
@@ -400,6 +501,7 @@ async function saveAccount() {
     showMsg(errEl, 'An unexpected error occurred.');
   } finally {
     btn.disabled = false;
+    launchBtn.disabled = false;
   }
 }
 
@@ -552,6 +654,7 @@ async function exportAccounts() {
 function openTracker(id) {
   const acc = accounts.find(a => a.id === id);
   if (!acc) return;
+  if (acc.tracker_url) { api.open_url(acc.tracker_url); return; }
   const name = acc.nickname || acc.username;
   const encoded = name.replace('#', '%23');
   const url = `https://tracker.gg/valorant/profile/riot/${encoded}/overview`;
