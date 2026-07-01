@@ -513,6 +513,11 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <!-- Load order matters: each later file may reference functions/state defined in an earlier one. -->
+  <script src="app-core.js"></script>
+  <script src="app-accounts.js"></script>
+  <script src="app-organize.js"></script>
+  <script src="app-query.js"></script>
+  <script src="app-render.js"></script>
 </body>
 </html>
