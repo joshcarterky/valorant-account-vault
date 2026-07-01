@@ -9,95 +9,43 @@ let accounts = [];
 let editingId = null;
 let pendingDeleteId = null;
 let searchQuery = '';
-let sortOrder = 'default';
+let sortOrder = 'custom';
 let selectedAccountTagIds = [];
 let accountFormSnapshot = null;
 
 // ─── Account grid ────────────────────────────────────────────────────────────
 
 async function loadAccounts() {
-  const raw = await api.get_accounts();
-  const lu  = JSON.parse(localStorage.getItem('vault-last-used') || '{}');
-  accounts  = raw.map(a => ({ ...a, last_used: lu[a.id] || 0 }));
+  accounts = await api.get_accounts();
   await loadOrganizationData();
-  renderGrid();
+  await loadCategoryOrders();
+  await loadUiPrefs();
+  renderView();
 }
 
-const RANK_ORDER = [
-  'UNRANKED','IRON 1','IRON 2','IRON 3',
-  'BRONZE 1','BRONZE 2','BRONZE 3',
-  'SILVER 1','SILVER 2','SILVER 3',
-  'GOLD 1','GOLD 2','GOLD 3',
-  'PLATINUM 1','PLATINUM 2','PLATINUM 3',
-  'DIAMOND 1','DIAMOND 2','DIAMOND 3',
-  'ASCENDANT 1','ASCENDANT 2','ASCENDANT 3',
-  'IMMORTAL 1','IMMORTAL 2','IMMORTAL 3',
-  'RADIANT',
-];
-
-function renderGrid() {
-  const grid  = document.getElementById('account-grid');
-  const empty = document.getElementById('empty-state');
-  grid.innerHTML = '';
-
-  if (accounts.length === 0) {
-    empty.classList.remove('hidden');
-    grid.classList.add('hidden');
-    document.getElementById('vault-toolbar').classList.add('hidden');
-    return;
-  }
-
-  document.getElementById('vault-toolbar').classList.remove('hidden');
-  empty.classList.add('hidden');
-  grid.classList.remove('hidden');
-
-  const q = searchQuery.toLowerCase().trim();
-  let visible = q
-    ? accounts.filter(a =>
-        (a.nickname || '').toLowerCase().includes(q) ||
-        (a.username  || '').toLowerCase().includes(q))
-    : [...accounts];
-
-  if (sortOrder === 'nickname') {
-    visible.sort((a, b) => (a.nickname || a.username).localeCompare(b.nickname || b.username));
-  } else if (sortOrder === 'rank') {
-    visible.sort((a, b) => {
-      const ai = RANK_ORDER.indexOf((a.rank || 'UNRANKED').toUpperCase());
-      const bi = RANK_ORDER.indexOf((b.rank || 'UNRANKED').toUpperCase());
-      return (bi === -1 ? -1 : bi) - (ai === -1 ? -1 : ai);
-    });
-  } else if (sortOrder === 'last_used') {
-    visible.sort((a, b) => (b.last_used || 0) - (a.last_used || 0));
-  }
-
-  if (visible.length === 0) {
-    const msg = document.createElement('p');
-    msg.className = 'no-results';
-    msg.textContent = 'No accounts match your search.';
-    grid.appendChild(msg);
-  } else {
-    visible.forEach(acc => grid.appendChild(buildCard(acc)));
-  }
-}
-
-// Event delegation for card buttons — avoids inline onclick (blocked in some WebView2 contexts)
-document.getElementById('account-grid').addEventListener('click', e => {
-  const card = e.target.closest('.account-card');
-  if (!card) return;
+// Event delegation for card/list-row buttons — avoids inline onclick (blocked
+// in some WebView2 contexts). Shared by the grid (.account-card) and the list
+// view (<tr>) since both carry the same data-id/data-nickname/data-username
+// attributes and data-action buttons.
+function handleAccountGridClick(e) {
+  const row = e.target.closest('[data-id]');
+  if (!row) return;
   const btn = e.target.closest('[data-action]');
   if (!btn) return;
-  const id       = card.dataset.id;
-  const nickname = card.dataset.nickname;
+  const id       = row.dataset.id;
+  const nickname = row.dataset.nickname;
   const action   = btn.dataset.action;
   if (action === 'edit')         openEditModal(id);
   if (action === 'delete')       openDeleteModal(id, nickname);
   if (action === 'launch')       launchAccount(id, nickname);
   if (action === 'export')       exportAccount(id);
   if (action === 'tracker')      openTracker(id);
-  if (action === 'copy-user')    copyField(btn, card.dataset.username);
+  if (action === 'copy-user')    copyField(btn, row.dataset.username);
   if (action === 'copy-pass')    copyPassword(btn, id);
   if (action === 'avatar-color') openAvatarColorPicker(id, btn);
-});
+}
+document.getElementById('account-grid').addEventListener('click', handleAccountGridClick);
+document.getElementById('account-list-body').addEventListener('click', handleAccountGridClick);
 
 const AVATAR_COLORS = [
   '#FF4655','#E84393','#9B59B6','#5B6EE8','#2196F3',
@@ -150,7 +98,7 @@ function buildCard(acc) {
   const favoriteHtml = acc.is_favorite ? `<span class="card-favorite-badge" title="Favorite">★</span>` : '';
   const archivedHtml = acc.is_archived ? `<span class="card-archived-badge">Archived</span>` : '';
   const notesHtml  = acc.notes ? `<p class="card-notes">${esc(acc.notes)}</p>` : '';
-  const lastUsed   = timeAgo(acc.last_used);
+  const lastUsed   = timeAgo(acc.last_used_at);
   const lastUsedHtml = lastUsed ? `<span class="card-last-used">Last used: ${lastUsed}</span>` : '';
 
   el.innerHTML = `
@@ -289,27 +237,6 @@ function openAvatarColorPicker(id, anchorBtn) {
 document.getElementById('btn-export').addEventListener('click', exportAccounts);
 document.getElementById('btn-add-account').addEventListener('click', openAddModal);
 document.getElementById('btn-empty-add').addEventListener('click', openAddModal);
-
-// ── Search ──
-const inpSearch = document.getElementById('inp-search');
-const btnClear  = document.getElementById('btn-search-clear');
-inpSearch.addEventListener('input', () => {
-  searchQuery = inpSearch.value;
-  btnClear.classList.toggle('hidden', !searchQuery);
-  renderGrid();
-});
-btnClear.addEventListener('click', () => {
-  inpSearch.value = '';
-  searchQuery = '';
-  btnClear.classList.add('hidden');
-  renderGrid();
-});
-
-// ── Sort ──
-document.getElementById('inp-sort').addEventListener('change', e => {
-  sortOrder = e.target.value;
-  renderGrid();
-});
 
 document.getElementById('account-scrim').addEventListener('click', closeAccountModal);
 document.getElementById('btn-cancel-account').addEventListener('click', closeAccountModal);
@@ -609,6 +536,10 @@ window.__onLaunchStatus = function(msg) {
     document.getElementById('launch-spinner').classList.add(isError ? 'error' : 'done');
     document.getElementById('btn-close-launch').disabled = false;
     setStatus(isDone ? 'Credentials submitted — check Riot Client' : msg, isError ? 'error' : 'active');
+    // launch_count / last_used_at are only ever bumped server-side on this
+    // exact success message (see api.py's launch_account _status closure) —
+    // reload so the card/list reflect the new count without a manual refresh.
+    if (isDone) loadAccounts();
   }
 };
 
@@ -622,11 +553,6 @@ function launchAccount(id, nickname) {
   document.getElementById('btn-close-launch').disabled = true;
   openModal('launch');
   setStatus(`Launching ${nickname}…`, 'active');
-
-  // record launch time
-  const lu = JSON.parse(localStorage.getItem('vault-last-used') || '{}');
-  lu[id] = Date.now();
-  localStorage.setItem('vault-last-used', JSON.stringify(lu));
 
   api.launch_account(id).catch(e => {
     document.getElementById('launch-status-text').textContent = `⚠ Error: ${e}`;

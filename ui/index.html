@@ -88,6 +88,11 @@
     <!-- Top bar -->
     <header class="topbar">
       <div class="topbar-left">
+        <button id="btn-sidebar-drawer-toggle" class="btn btn--ghost btn--icon-only hidden" title="Toggle categories">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
         <svg class="brand-glyph brand-glyph--sm" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
           <polygon points="16,2 30,10 30,22 16,30 2,22 2,10" stroke="var(--primary)" stroke-width="1.8" fill="none"/>
           <polygon points="16,8 24,13 24,21 16,26 8,21 8,13" fill="var(--primary)" opacity="0.18"/>
@@ -127,39 +132,190 @@
       </div>
     </header>
 
-    <!-- Search + Sort toolbar -->
-    <div class="vault-toolbar hidden" id="vault-toolbar">
-      <div class="search-wrap">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input id="inp-search" type="text" class="search-input" placeholder="Search accounts…" autocomplete="off" />
-        <button id="btn-search-clear" class="search-clear hidden">✕</button>
+    <div class="vault-main-row">
+      <!-- ═══════════════════════ CATEGORY SIDEBAR ═══════════════════════ -->
+      <aside id="app-sidebar" class="app-sidebar">
+        <nav class="sidebar-nav">
+          <button class="sidebar-item active" data-scope="all">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </span>
+            <span class="sidebar-item-label">All Accounts</span>
+            <span class="sidebar-item-count" id="count-all">0</span>
+          </button>
+          <button class="sidebar-item" data-scope="favorites">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 14.9 8.9 22 9.6 16.6 14.3 18.2 21.3 12 17.6 5.8 21.3 7.4 14.3 2 9.6 9.1 8.9"/></svg>
+            </span>
+            <span class="sidebar-item-label">Favorites</span>
+            <span class="sidebar-item-count" id="count-favorites">0</span>
+          </button>
+          <button class="sidebar-item" data-scope="recent">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>
+            </span>
+            <span class="sidebar-item-label">Recently Used</span>
+            <span class="sidebar-item-count" id="count-recent">0</span>
+          </button>
+          <button class="sidebar-item" data-scope="never_used">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+            </span>
+            <span class="sidebar-item-label">Never Used</span>
+            <span class="sidebar-item-count" id="count-never_used">0</span>
+          </button>
+          <button class="sidebar-item" data-scope="uncategorized">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+            </span>
+            <span class="sidebar-item-label">Uncategorized</span>
+            <span class="sidebar-item-count" id="count-uncategorized">0</span>
+          </button>
+          <button class="sidebar-item" data-scope="archived">
+            <span class="sidebar-item-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            </span>
+            <span class="sidebar-item-label">Archived</span>
+            <span class="sidebar-item-count" id="count-archived">0</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-section">
+          <div class="sidebar-section-header">
+            <span class="sidebar-section-title">Categories</span>
+            <button id="btn-sidebar-add-category" class="sidebar-section-action" title="Add category">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <nav class="sidebar-nav" id="sidebar-categories-list"></nav>
+        </div>
+
+        <div class="sidebar-footer">
+          <button id="btn-sidebar-manage-categories" class="sidebar-footer-btn" title="Manage Categories">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span class="sidebar-footer-btn-label">Manage Categories</span>
+          </button>
+          <button id="btn-sidebar-manage-tags" class="sidebar-footer-btn" title="Manage Tags">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-9-9V4h7z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>
+            <span class="sidebar-footer-btn-label">Manage Tags</span>
+          </button>
+          <button id="btn-sidebar-collapse" class="sidebar-footer-btn" title="Collapse sidebar">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+            <span class="sidebar-footer-btn-label">Collapse</span>
+          </button>
+        </div>
+      </aside>
+      <div id="sidebar-drawer-scrim" class="scrim hidden"></div>
+
+      <!-- ═══════════════════════ CONTENT COLUMN ═══════════════════════ -->
+      <div class="vault-content-col">
+        <!-- Search + Filters + Sort + View toolbar -->
+        <div class="vault-toolbar hidden" id="vault-toolbar">
+          <div class="search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="inp-search" type="text" class="search-input" placeholder="Search accounts… (try rank:diamond tag:NA)" autocomplete="off" />
+            <button id="btn-search-clear" class="search-clear hidden">✕</button>
+          </div>
+          <span id="search-result-count" class="search-result-count hidden"></span>
+          <button id="btn-open-filters" class="btn btn--secondary btn--icon-text">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filters
+          </button>
+          <select id="inp-sort" class="sort-select">
+            <option value="custom">Custom Order</option>
+            <option value="nickname_asc">Nickname: A–Z</option>
+            <option value="nickname_desc">Nickname: Z–A</option>
+            <option value="rank_asc">Rank: Lowest to Highest</option>
+            <option value="rank_desc">Rank: Highest to Lowest</option>
+            <option value="last_used_desc">Last Used: Newest First</option>
+            <option value="last_used_asc">Last Used: Oldest First</option>
+            <option value="created_desc">Date Added: Newest First</option>
+            <option value="created_asc">Date Added: Oldest First</option>
+            <option value="updated_desc">Date Modified: Newest First</option>
+            <option value="updated_asc">Date Modified: Oldest First</option>
+            <option value="launch_count_desc">Most Launched</option>
+            <option value="launch_count_asc">Least Launched</option>
+            <option value="category_name">Category Name</option>
+            <option value="favorite_first">Favorite First</option>
+            <option value="archived_last">Archived Last</option>
+            <option value="username_asc">Username: A–Z</option>
+            <option value="email_asc">Email: A–Z</option>
+          </select>
+          <div class="view-mode-toggle" id="view-mode-toggle">
+            <button class="view-mode-btn active" data-view="grid" title="Comfortable grid">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </button>
+            <button class="view-mode-btn" data-view="compact" title="Compact grid">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="4" height="4"/><rect x="10" y="3" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/><rect x="3" y="10" width="4" height="4"/><rect x="10" y="10" width="4" height="4"/><rect x="17" y="10" width="4" height="4"/><rect x="3" y="17" width="4" height="4"/><rect x="10" y="17" width="4" height="4"/><rect x="17" y="17" width="4" height="4"/></svg>
+            </button>
+            <button class="view-mode-btn" data-view="list" title="List view">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard summary strip -->
+        <div id="dashboard-strip" class="dashboard-strip hidden">
+          <button class="dash-stat" data-scope="all"><span class="dash-stat-value" id="dash-total">0</span><span class="dash-stat-label">Total</span></button>
+          <button class="dash-stat" data-scope="favorites"><span class="dash-stat-value" id="dash-favorites">0</span><span class="dash-stat-label">Favorites</span></button>
+          <button class="dash-stat" data-scope="recent"><span class="dash-stat-value" id="dash-recent">0</span><span class="dash-stat-label">Recently Used</span></button>
+          <button class="dash-stat" data-scope="never_used"><span class="dash-stat-value" id="dash-never">0</span><span class="dash-stat-label">Never Used</span></button>
+          <button class="dash-stat" data-scope="archived"><span class="dash-stat-value" id="dash-archived">0</span><span class="dash-stat-label">Archived</span></button>
+          <button class="dash-stat" id="dash-categories-btn"><span class="dash-stat-value" id="dash-categories">0</span><span class="dash-stat-label">Categories</span></button>
+          <button class="dash-stat" id="dash-tags-btn"><span class="dash-stat-value" id="dash-tags">0</span><span class="dash-stat-label">Tags</span></button>
+        </div>
+
+        <!-- Active filter chips -->
+        <div id="filter-chips-row" class="filter-chips-row hidden"></div>
+
+        <!-- Account grid / list -->
+        <main class="vault-body" id="vault-body">
+          <!-- Empty state -->
+          <div id="empty-state" class="empty-state hidden">
+            <svg class="empty-glyph" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="32,4 60,20 60,44 32,60 4,44 4,20" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
+              <polygon points="32,16 48,26 48,42 32,52 16,42 16,26" stroke="var(--border)" stroke-width="1.2" fill="none" opacity="0.5"/>
+            </svg>
+            <h2 class="empty-title">No accounts saved</h2>
+            <p class="empty-sub">Add your first Riot account to get started.</p>
+            <button class="btn btn--primary" id="btn-empty-add">Add Account</button>
+          </div>
+
+          <!-- No-results (filters/search hid everything) -->
+          <div id="no-results-state" class="empty-state hidden">
+            <h2 class="empty-title">No accounts match</h2>
+            <p class="empty-sub">Try clearing search or filters.</p>
+            <button class="btn btn--secondary" id="btn-clear-filters-empty">Clear Search &amp; Filters</button>
+          </div>
+
+          <!-- Cards -->
+          <div id="account-grid" class="account-grid"></div>
+
+          <!-- List view -->
+          <div id="account-list-wrap" class="account-list-wrap hidden">
+            <table class="account-list">
+              <thead>
+                <tr>
+                  <th data-sort="favorite_first" title="Favorite">★</th>
+                  <th data-sort="nickname_asc">Nickname</th>
+                  <th data-sort="username_asc">Username</th>
+                  <th data-sort="rank_asc">Rank</th>
+                  <th data-sort="category_name">Category</th>
+                  <th>Tags</th>
+                  <th data-sort="last_used_desc">Last Used</th>
+                  <th data-sort="launch_count_desc">Launches</th>
+                  <th>Tracker</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="account-list-body"></tbody>
+            </table>
+          </div>
+        </main>
       </div>
-      <select id="inp-sort" class="sort-select">
-        <option value="default">Default order</option>
-        <option value="nickname">Name A–Z</option>
-        <option value="rank">Rank</option>
-        <option value="last_used">Last used</option>
-      </select>
     </div>
-
-    <!-- Account grid -->
-    <main class="vault-body" id="vault-body">
-      <!-- Empty state -->
-      <div id="empty-state" class="empty-state hidden">
-        <svg class="empty-glyph" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="32,4 60,20 60,44 32,60 4,44 4,20" stroke="var(--border-strong)" stroke-width="2" fill="none"/>
-          <polygon points="32,16 48,26 48,42 32,52 16,42 16,26" stroke="var(--border)" stroke-width="1.2" fill="none" opacity="0.5"/>
-        </svg>
-        <h2 class="empty-title">No accounts saved</h2>
-        <p class="empty-sub">Add your first Riot account to get started.</p>
-        <button class="btn btn--primary" id="btn-empty-add">Add Account</button>
-      </div>
-
-      <!-- Cards -->
-      <div id="account-grid" class="account-grid"></div>
-    </main>
 
     <!-- Status bar -->
     <footer class="statusbar">
@@ -593,6 +749,84 @@
     <div class="modal-footer">
       <button class="btn btn--secondary" onclick="closeModal('add-pw')">Cancel</button>
       <button id="btn-confirm-add-pw" class="btn btn--primary">Set Password</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ FILTERS MODAL ══════════════════════════════ -->
+  <div id="filters-scrim" class="scrim hidden"></div>
+  <div id="filters-modal" class="modal modal--lg hidden">
+    <div class="modal-header">
+      <h2 class="modal-title">Filters</h2>
+      <button class="btn btn--ghost btn--icon-only" onclick="closeModal('filters')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row form-row--2">
+        <div class="field-group">
+          <label class="field-label">Rank at least</label>
+          <select id="filter-rank-min" class="field-input field-select"></select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Rank at most</label>
+          <select id="filter-rank-max" class="field-input field-select"></select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Tags <span class="opt">(any of the selected)</span></label>
+        <div id="filter-tags-list" class="tag-picker-list" style="max-height:130px"></div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Usage</label>
+        <select id="filter-usage" class="field-input field-select">
+          <option value="">Any</option>
+          <option value="used">Used at least once</option>
+          <option value="never">Never used</option>
+        </select>
+      </div>
+
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-favorite-only" /> Favorites only</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-show-archived" /> Show archived</label>
+      </div>
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-has-notes" /> Has notes</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-has-tracker" /> Has tracker URL</label>
+      </div>
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-has-email" /> Has email</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-missing-email" /> Missing email</label>
+      </div>
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-missing-tracker" /> Missing tracker URL</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-dupe-username" /> Duplicate username</label>
+      </div>
+      <label class="checkbox-row"><input type="checkbox" id="filter-dupe-email" /> Duplicate email</label>
+
+      <div class="form-row form-row--2">
+        <div class="field-group">
+          <label class="field-label">Date Added</label>
+          <div class="form-row">
+            <input type="date" id="filter-added-from" class="field-input" />
+            <input type="date" id="filter-added-to" class="field-input" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Last Used</label>
+          <div class="form-row">
+            <input type="date" id="filter-used-from" class="field-input" />
+            <input type="date" id="filter-used-to" class="field-input" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn--secondary" id="btn-clear-filters">Clear All</button>
+      <button class="btn btn--primary" onclick="closeModal('filters')">Apply</button>
     </div>
   </div>
 

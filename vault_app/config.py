@@ -21,6 +21,12 @@ _DEFAULTS: dict = {
     # Randomly generated key used when protected=False.  Not a password —
     # it just keeps the vault file from being plain JSON on disk.
     "auto_key": "",
+    # UI mechanics only — nameless, non-sensitive, safe in plaintext.
+    "sidebar_collapsed": False,
+    "view_mode": "grid",
+    "card_density": "comfortable",
+    "last_sort_mode": "custom",
+    "last_sidebar_scope": "all",
 }
 
 

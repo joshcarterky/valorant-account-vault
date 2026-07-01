@@ -509,6 +509,11 @@ class VaultAPI:
 
     # ─── Manual ordering ────────────────────────────────────────────────────────
 
+    def get_category_orders(self) -> dict:
+        if not self._data:
+            return {}
+        return dict(self._data.get("category_orders", {}))
+
     def set_account_order(self, scope_key: str, ordered_ids: list[str]) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -679,6 +684,15 @@ class VaultAPI:
 
     def save_config(self, riot_client_path: str) -> dict:
         self._cfg["riot_client_path"] = riot_client_path.strip()
+        config.save_config(self._cfg)
+        return _ok()
+
+    _UI_PREF_KEYS = {"sidebar_collapsed", "view_mode", "card_density", "last_sort_mode", "last_sidebar_scope"}
+
+    def save_ui_prefs(self, prefs: dict) -> dict:
+        for key, value in prefs.items():
+            if key in self._UI_PREF_KEYS:
+                self._cfg[key] = value
         config.save_config(self._cfg)
         return _ok()
 

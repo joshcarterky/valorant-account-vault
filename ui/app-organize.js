@@ -185,7 +185,7 @@ async function saveCategoryForm() {
       await loadOrganizationData();
       showCategoriesListView();
       setStatus(categoryFormEditId ? `Category "${name}" updated` : `Category "${name}" created`, 'active');
-      renderGrid();
+      renderView();
     } else {
       showMsg(errEl, result.error || 'Failed to save category.');
     }
@@ -232,6 +232,56 @@ async function deleteCategoryFlow(id) {
   } else {
     setStatus(result.error || 'Failed to delete category', 'error');
   }
+}
+
+// ─── Sidebar ─────────────────────────────────────────────────────────────────
+
+function renderSidebarCategories() {
+  const container = document.getElementById('sidebar-categories-list');
+  container.innerHTML = '';
+  categories.forEach(cat => {
+    const scope = `category:${cat.id}`;
+    const count = categoryAccountCount(cat.id);
+    const btn = document.createElement('button');
+    btn.className = 'sidebar-item' + (sidebarScope === scope ? ' active' : '');
+    btn.dataset.scope = scope;
+    const iconOrDot = iconSvg(cat.icon, 14) || `<span class="category-color-dot" style="background:${cat.color}"></span>`;
+    btn.innerHTML = `
+      <span class="sidebar-item-icon" style="color:${cat.color}">${iconOrDot}</span>
+      <span class="sidebar-item-label">${esc(cat.name)}</span>
+      <span class="sidebar-item-count">${count}</span>
+    `;
+    btn.addEventListener('click', () => setSidebarScope(scope));
+    container.appendChild(btn);
+  });
+}
+
+document.getElementById('btn-sidebar-add-category').addEventListener('click', () => {
+  openModal('categories');
+  openCategoryForm(null);
+});
+document.getElementById('btn-sidebar-manage-categories').addEventListener('click', openCategoriesManager);
+document.getElementById('btn-sidebar-manage-tags').addEventListener('click', openTagsManager);
+
+document.getElementById('btn-sidebar-collapse').addEventListener('click', () => {
+  const sidebar = document.getElementById('app-sidebar');
+  const collapsed = !sidebar.classList.contains('collapsed');
+  sidebar.classList.toggle('collapsed', collapsed);
+  saveUiPrefs({ sidebar_collapsed: collapsed });
+});
+
+document.getElementById('btn-sidebar-drawer-toggle').addEventListener('click', () => {
+  const sidebar = document.getElementById('app-sidebar');
+  const scrim = document.getElementById('sidebar-drawer-scrim');
+  const open = !sidebar.classList.contains('drawer-open');
+  sidebar.classList.toggle('drawer-open', open);
+  scrim.classList.toggle('drawer-open', open);
+});
+document.getElementById('sidebar-drawer-scrim').addEventListener('click', closeDrawerIfOpen);
+
+function closeDrawerIfOpen() {
+  document.getElementById('app-sidebar').classList.remove('drawer-open');
+  document.getElementById('sidebar-drawer-scrim').classList.remove('drawer-open');
 }
 
 function populateCategorySelect(selectedId) {
@@ -327,7 +377,7 @@ async function saveTagForm() {
       await loadOrganizationData();
       showTagsListView();
       setStatus(tagFormEditId ? `Tag "${name}" updated` : `Tag "${name}" created`, 'active');
-      renderGrid();
+      renderView();
     } else {
       showMsg(errEl, result.error || 'Failed to save tag.');
     }

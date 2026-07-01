@@ -486,7 +486,7 @@ function setStatus(text, dotClass = '') {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
+  const modals = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
   for (const name of modals) {
     const el = document.getElementById(`${name}-modal`);
     if (el && !el.classList.contains('hidden')) {
@@ -524,7 +524,9 @@ function clearMsg(el) {
 
 function timeAgo(ts) {
   if (!ts) return null;
-  const diff = Date.now() - ts;
+  const time = typeof ts === 'number' ? ts : new Date(ts).getTime();
+  if (Number.isNaN(time)) return null;
+  const diff = Date.now() - time;
   const mins  = Math.floor(diff / 60000);
   const hours = Math.floor(diff / 3600000);
   const days  = Math.floor(diff / 86400000);

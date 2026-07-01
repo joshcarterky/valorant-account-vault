@@ -1,6 +1,190 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    Valorant Account Vault — Render: grid/compact/list dispatch, dashboard strip
-   (populated in a later commit)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 'use strict';
+
+function renderView() {
+  const grid = document.getElementById('account-grid');
+  const listWrap = document.getElementById('account-list-wrap');
+  const listBody = document.getElementById('account-list-body');
+  const empty = document.getElementById('empty-state');
+  const noResults = document.getElementById('no-results-state');
+  const toolbar = document.getElementById('vault-toolbar');
+  const dashStrip = document.getElementById('dashboard-strip');
+  const chipsRow = document.getElementById('filter-chips-row');
+
+  updateSidebarActiveStates();
+  renderSidebarCategories();
+  renderDashboardStrip();
+
+  if (accounts.length === 0) {
+    empty.classList.remove('hidden');
+    noResults.classList.add('hidden');
+    grid.classList.add('hidden');
+    listWrap.classList.add('hidden');
+    toolbar.classList.add('hidden');
+    dashStrip.classList.add('hidden');
+    chipsRow.classList.add('hidden');
+    return;
+  }
+
+  toolbar.classList.remove('hidden');
+  dashStrip.classList.remove('hidden');
+  empty.classList.add('hidden');
+
+  const visible = getVisibleAccounts();
+  renderFilterChips();
+
+  const countEl = document.getElementById('search-result-count');
+  if (searchQuery.trim() || hasAnyActiveFilter()) {
+    countEl.textContent = `${visible.length} match${visible.length === 1 ? '' : 'es'}`;
+    countEl.classList.remove('hidden');
+  } else {
+    countEl.classList.add('hidden');
+  }
+
+  if (visible.length === 0) {
+    grid.classList.add('hidden');
+    listWrap.classList.add('hidden');
+    noResults.classList.remove('hidden');
+    return;
+  }
+  noResults.classList.add('hidden');
+
+  applyViewModeClasses();
+
+  if (viewMode === 'list') {
+    grid.classList.add('hidden');
+    listWrap.classList.remove('hidden');
+    const frag = document.createDocumentFragment();
+    visible.forEach(acc => frag.appendChild(buildListRow(acc)));
+    listBody.innerHTML = '';
+    listBody.appendChild(frag);
+    updateSortHeaderIndicator();
+  } else {
+    listWrap.classList.add('hidden');
+    grid.classList.remove('hidden');
+    grid.classList.toggle('density-compact', viewMode === 'compact');
+    const frag = document.createDocumentFragment();
+    visible.forEach(acc => frag.appendChild(buildCard(acc)));
+    grid.innerHTML = '';
+    grid.appendChild(frag);
+  }
+}
+
+function updateSidebarActiveStates() {
+  document.querySelectorAll('.sidebar-item[data-scope]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.scope === sidebarScope);
+  });
+}
+
+function applyViewModeClasses() {
+  document.querySelectorAll('.view-mode-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === viewMode);
+  });
+}
+
+function updateSortHeaderIndicator() {
+  document.querySelectorAll('.account-list thead th[data-sort]').forEach(th => {
+    th.classList.toggle('sorted-active', th.dataset.sort === sortOrder);
+  });
+}
+
+function renderDashboardStrip() {
+  const total = accounts.length;
+  const favorites = accounts.filter(a => a.is_favorite).length;
+  const recent = accounts.filter(a => !!a.last_used_at).length;
+  const never = accounts.filter(a => !a.last_used_at).length;
+  const archived = accounts.filter(a => a.is_archived).length;
+  const uncategorized = accounts.filter(a => !a.category_id).length;
+
+  document.getElementById('dash-total').textContent = total;
+  document.getElementById('dash-favorites').textContent = favorites;
+  document.getElementById('dash-recent').textContent = recent;
+  document.getElementById('dash-never').textContent = never;
+  document.getElementById('dash-archived').textContent = archived;
+  document.getElementById('dash-categories').textContent = categories.length;
+  document.getElementById('dash-tags').textContent = tags.length;
+
+  document.getElementById('count-all').textContent = total;
+  document.getElementById('count-favorites').textContent = favorites;
+  document.getElementById('count-recent').textContent = recent;
+  document.getElementById('count-never_used').textContent = never;
+  document.getElementById('count-uncategorized').textContent = uncategorized;
+  document.getElementById('count-archived').textContent = archived;
+}
+
+// ─── View mode toggle ────────────────────────────────────────────────────────
+
+document.querySelectorAll('.view-mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    viewMode = btn.dataset.view;
+    saveUiPrefs({ view_mode: viewMode, card_density: viewMode === 'compact' ? 'compact' : 'comfortable' });
+    renderView();
+  });
+});
+
+// ─── Sortable list-view headers (single-direction per column) ──────────────
+
+document.querySelectorAll('.account-list thead th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    sortOrder = th.dataset.sort;
+    document.getElementById('inp-sort').value = sortOrder;
+    saveUiPrefs({ last_sort_mode: sortOrder });
+    renderView();
+  });
+});
+
+// ─── List row builder ────────────────────────────────────────────────────────
+
+function buildListRow(acc) {
+  const tr = document.createElement('tr');
+  tr.dataset.id = acc.id;
+  tr.dataset.nickname = acc.nickname;
+  tr.dataset.username = acc.username || '';
+  tr.dataset.password = acc.password || '';
+
+  const category = acc.category_id ? categoryById(acc.category_id) : null;
+  const categoryHtml = category
+    ? `<span class="category-badge" style="color:${category.color};background:${category.color}22;border-color:${category.color}55">${iconSvg(category.icon, 9)}${esc(category.name)}</span>`
+    : '<span class="text-muted">—</span>';
+
+  const tagIds = acc.tag_ids || [];
+  const visibleTagIds = tagIds.slice(0, 3);
+  const overflow = tagIds.length - visibleTagIds.length;
+  const tagsHtml = tagIds.length
+    ? visibleTagIds.map(id => {
+        const t = tagById(id);
+        return t ? `<span class="tag-chip tag-chip--sm" style="color:${t.color};background:${t.color}22;border-color:${t.color}55">${esc(t.name)}</span>` : '';
+      }).join(' ') + (overflow > 0 ? ` <span class="tag-chip tag-chip--sm tag-chip--overflow">+${overflow}</span>` : '')
+    : '<span class="text-muted">—</span>';
+
+  const lastUsed = acc.last_used_at ? (timeAgo(acc.last_used_at) || '—') : '—';
+  const rankHtml = acc.rank ? `<span class="card-rank">${esc(acc.rank)}</span>` : '<span class="text-muted">—</span>';
+
+  tr.innerHTML = `
+    <td>${acc.is_favorite ? '<span class="card-favorite-badge">★</span>' : ''}</td>
+    <td>${esc(acc.nickname || acc.username)}${acc.is_archived ? ' <span class="card-archived-badge">Archived</span>' : ''}</td>
+    <td class="text-muted">${esc(maskUser(acc.username))}</td>
+    <td>${rankHtml}</td>
+    <td>${categoryHtml}</td>
+    <td>${tagsHtml}</td>
+    <td class="text-muted">${lastUsed}</td>
+    <td class="text-muted">${acc.launch_count || 0}</td>
+    <td class="text-muted">${(acc.tracker_url || '').trim() ? '✓' : '—'}</td>
+    <td>
+      <div class="list-actions">
+        <button class="card-action-btn" title="Launch" data-action="launch">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+        <button class="card-action-btn" title="Tracker" data-action="tracker">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </button>
+        <button class="card-action-btn" title="Edit" data-action="edit">${ICON_EDIT}</button>
+        <button class="card-action-btn danger" title="Delete" data-action="delete">${ICON_TRASH}</button>
+      </div>
+    </td>
+  `;
+  return tr;
+}
