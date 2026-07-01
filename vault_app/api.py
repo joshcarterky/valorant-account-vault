@@ -14,12 +14,15 @@ import logging
 import secrets
 import threading
 import uuid
+from pathlib import Path
 from typing import Any
 
 from vault_app import config, launcher, organization, vault
 
+_log_dir = Path.home() / '.valorant_vault'
+_log_dir.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
-    filename=str(__import__('pathlib').Path.home() / '.valorant_vault' / 'debug.log'),
+    filename=str(_log_dir / 'debug.log'),
     level=logging.DEBUG,
     format='%(asctime)s %(threadName)s %(message)s',
 )
