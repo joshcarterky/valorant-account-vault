@@ -73,7 +73,7 @@ def main() -> None:
         easy_drag=False,
         text_select=False,
     )
-    api.window = window
+    api._window = window
     storage = Path(os.environ.get("APPDATA", Path.home())) / "ValorantAccountVault" / "webview"
     storage.mkdir(parents=True, exist_ok=True)
     webview.start(debug=False, private_mode=False, storage_path=str(storage))

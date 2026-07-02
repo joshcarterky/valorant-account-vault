@@ -31,7 +31,7 @@ _log = logging.getLogger(__name__)
 
 class VaultAPI:
     def __init__(self) -> None:
-        self.window = None          # set by main.py after window creation
+        self._window = None          # set by main.py after window creation
         self._password: str | None = None
         self._data: dict | None = None
         self._cfg: dict = config.load_config()
@@ -605,20 +605,20 @@ class VaultAPI:
             return _err("Account not found.")
 
         def _status(msg: str) -> None:
-            if self.window:
+            if self._window:
                 safe = json.dumps(msg)
-                self.window.evaluate_js(f"window.__onLaunchStatus({safe})")
+                self._window.evaluate_js(f"window.__onLaunchStatus({safe})")
             if msg.startswith("Credentials submitted"):
                 organization.record_successful_launch(acc)
                 try:
                     self._flush()
                 except Exception as exc:
                     _log.error("Failed to persist launch tracking: %s", exc, exc_info=True)
-                if self.window:
+                if self._window:
                     def _close():
                         import time
                         time.sleep(2)
-                        self.window.destroy()
+                        self._window.destroy()
                     threading.Thread(target=_close, daemon=True).start()
 
         threading.Thread(
@@ -704,8 +704,8 @@ class VaultAPI:
                 )
 
     def _js_callback(self, fn: str, payload: dict) -> None:
-        if self.window:
-            self.window.evaluate_js(f"window.{fn}({json.dumps(payload)})")
+        if self._window:
+            self._window.evaluate_js(f"window.{fn}({json.dumps(payload)})")
 
 
 # ─── Helpers ──────────────────────────────────────────────────────────────────
