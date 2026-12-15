@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+### Fixed
+- Settings > Add Master Password failed on vaults created in no-password mode (they use 1 key-derivation iteration; the switch always decrypted with 600k).
+
 ## [1.3.0] - 2026-12-14
 ### Added
 - In-app updater (GitHub Releases): launch check, update prompt with release notes, download progress, SHA-256 verification, silent install + relaunch. Settings > Updates shows the version and a Check for Updates button.
