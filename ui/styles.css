@@ -2224,3 +2224,10 @@ body.light .pro-impact--high { color: #fff; }
 .update-progress { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
 .update-progress-track { height: 6px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
 .update-progress-fill { height: 100%; width: 0; background: var(--primary); transition: width .2s ease; }
+
+/* Tracker column link (list view) */
+.list-tracker-link {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font: inherit; font-size: 11px; color: var(--primary); opacity: 0.85;
+}
+.list-tracker-link:hover { opacity: 1; text-decoration: underline; }

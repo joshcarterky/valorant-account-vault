@@ -618,6 +618,14 @@ function timeAgo(ts) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
+// Custom Tracker.gg URL if set, else one built from a Riot ID nickname ("Name#TAG"), else ''.
+function trackerUrl(acc) {
+  const custom = (acc.tracker_url || '').trim();
+  if (custom) return custom;
+  const m = (acc.nickname || '').match(/^(.+?)\s*#\s*([^#\s]+)\s*$/);
+  return m ? `https://tracker.gg/valorant/profile/riot/${encodeURIComponent(`${m[1].trim()}#${m[2]}`)}/overview` : '';
+}
+
 function maskUser(u) {
   if (!u) return '';
   if (u.length <= 3) return '•'.repeat(u.length);

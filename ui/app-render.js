@@ -230,7 +230,7 @@ function buildListRow(acc) {
       </div>
     </td>
     <td>${xhListCellHtml(acc)}</td>
-    <td class="text-muted">${(acc.tracker_url || '').trim() ? '✓' : '—'}</td>
+    <td>${trackerUrl(acc) ? '<button type="button" class="list-tracker-link" data-action="tracker" title="Open on Tracker.gg">Tracker ↗</button>' : '<span class="text-muted">—</span>'}</td>
     <td>
       <div class="list-actions">
         ${reorderHtml}

@@ -195,8 +195,8 @@ function applyAdvancedFilters(list, filters) {
   if (filters.usage === 'never') result = result.filter(a => !a.last_used_at);
   if (filters.favoriteOnly) result = result.filter(a => a.is_favorite);
   if (filters.hasNotes) result = result.filter(a => !!(a.notes || '').trim());
-  if (filters.hasTracker) result = result.filter(a => !!(a.tracker_url || '').trim());
-  if (filters.missingTracker) result = result.filter(a => !(a.tracker_url || '').trim());
+  if (filters.hasTracker) result = result.filter(a => !!trackerUrl(a));
+  if (filters.missingTracker) result = result.filter(a => !trackerUrl(a));
   if (filters.hasEmail) result = result.filter(a => !!(a.email || '').trim());
   if (filters.missingEmail) result = result.filter(a => !(a.email || '').trim());
 
