@@ -1,7 +1,7 @@
 # Development Status
 - **Version:** 1.3.0 (`vault_app/version.py`)
 - **Current milestone:** M-001 Distribution & updates
-- **Overall status:** feature-complete for personal use; distribution pipeline not live yet
+- **Overall status:** feature-complete; public on GitHub, v1.3.0 released
 - **Last verified:** 2026-12-14 - `pytest -q tests` 35 passed; `build.bat` produced Setup.exe 1.3.0 + .sha256; copy/paste layout checked in headless Chromium (not in the real WebView2 window)
 
 ## Completed (verified)
@@ -16,7 +16,7 @@
 - Plaintext credential logging removed (KI-002)
 
 ## In progress
-- M-001: `UPDATE_REPO` set to `joshcarterky/valorant-account-vault`; repo and first release not created yet
+- M-001: repo public at github.com/joshcarterky/valorant-account-vault; v1.3.0 released 2026-12-14; live check + download + hash verified
 
 ## Outstanding
 - Public GitHub repo for releases + first tagged release
@@ -25,13 +25,13 @@
 - Defender hardening: `upx=False`, Microsoft false-positive submission, code signing later
 
 ## Blockers
-- Creating the public repo + release needs Josh's approval (gh CLI on his PC is signed in as joshcarterky)
+- None
 
 ## Known problems (details in KNOWN_ISSUES.md)
-- KI-001 Defender ML false positive risk · KI-002 old debug.log may still hold credentials · KI-003 updater not configured
+- KI-001 Defender ML false positive risk · KI-002 old debug.log may still hold credentials · KI-003 live in-app install not yet verified
 
 ## Next tasks
-1. Create public repo `joshcarterky/valorant-account-vault`, publish `v1.3.0` release with Setup.exe + .sha256
+1. Josh tests 1.3.0 on his PC (installed over 1.2; vault backed up in `.valorant_vault\backup-before-1.3.0-*`)
 2. Bump to 1.3.1, publish, verify the in-app update end to end
 3. Set `upx=False` in the spec, rebuild, re-check Defender
 
@@ -45,5 +45,6 @@
 - Decisions: D-001 GitHub Releases, D-002 prompt-then-install, D-003 single version source
 - Repo tidy: screenshots -> `docs/screenshots/`, old test builds -> `releases/archive/`, build log -> `build/`
 - Commits: ccffcbf, 71ecdfa, f937cc2, 6ee775e (+ docs/organize commit)
-- Open: KI-002 old log cleanup needs Josh's OK; KI-003 repo name
+- Open: KI-002 old log cleanup needs Josh's OK; KI-003 live install test with 1.3.1
+- Published: repo created, master pushed, tag + release v1.3.0 (Setup.exe + .sha256)
 - Next: task 1 above
