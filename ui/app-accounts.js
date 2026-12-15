@@ -318,6 +318,66 @@ document.querySelectorAll('#account-modal [data-paste-target]').forEach(btn => {
   btn.addEventListener('click', () => pasteIntoInput(btn.dataset.pasteTarget));
 });
 
+// ─── Password generator / past passwords ───────────────────────────────────
+
+function generatePassword(length = 20) {
+  // ponytail: rejection sampling keeps it unbiased; no ambiguous-character filtering.
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*-_=+?';
+  const out = [];
+  const buf = new Uint8Array(64);
+  while (out.length < length) {
+    crypto.getRandomValues(buf);
+    for (const b of buf) if (b < 256 - (256 % chars.length) && out.length < length) out.push(chars[b % chars.length]);
+  }
+  return out.join('');
+}
+
+function setFormPassword(value) {
+  const inp = document.getElementById('inp-password');
+  inp.value = value;
+  inp.type = 'text';           // show what was filled in so it can be checked
+  inp.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+document.getElementById('btn-gen-pw').addEventListener('click', () => {
+  setFormPassword(generatePassword());
+  setStatus('Generated a 20-character password', 'active');
+});
+
+document.getElementById('btn-past-pw').addEventListener('click', async e => {
+  e.stopPropagation();
+  document.querySelectorAll('.past-pw-menu').forEach(m => m.remove());
+  const r = await api.get_past_passwords();
+  const list = (r && r.success && r.passwords) || [];
+  const menu = document.createElement('div');
+  menu.className = 'past-pw-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = list.length
+    ? list.map((p, i) => `<button type="button" role="menuitem" class="past-pw-item" data-i="${i}">
+        <span class="past-pw-item__pw">${esc(maskUser(p.password))}</span>
+        <span class="past-pw-item__from">${esc(p.account)}${p.current ? '' : ' (old)'}</span></button>`).join('')
+    : '<div class="past-pw-empty">No saved passwords yet.</div>';
+  const rect = e.currentTarget.getBoundingClientRect();
+  menu.style.top = `${rect.bottom + 6}px`;
+  menu.style.left = `${Math.max(8, rect.right - 280)}px`;
+  document.body.appendChild(menu);
+  menu.querySelector('button')?.focus();
+  menu.addEventListener('click', ev => {
+    const item = ev.target.closest('[data-i]');
+    if (!item) return;
+    setFormPassword(list[+item.dataset.i].password);
+    menu.remove();
+  });
+  const close = ev => {
+    if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+    if (ev.type === 'click' && menu.contains(ev.target)) return;
+    menu.remove();
+    document.removeEventListener('click', close);
+    document.removeEventListener('keydown', close);
+  };
+  setTimeout(() => { document.addEventListener('click', close); document.addEventListener('keydown', close); }, 0);
+});
+
 async function copyInputValue(btn, inputId) {
   const value = document.getElementById(inputId).value;
   if (!value) { setStatus('Nothing to copy', ''); return; }
