@@ -51,6 +51,18 @@ def _run_headless_launch(creds_file: str) -> None:
     time.sleep(3)  # let status file be read before process exits
 
 
+def _start_size(screens=None) -> tuple[int, int]:
+    """Open wide enough for every list column (~1600px), but never bigger than the smallest monitor."""
+    # ponytail: sizes to the smallest screen so it fits wherever Windows places it; no saved window state.
+    try:
+        screens = screens if screens is not None else webview.screens
+        sw = min(s.width for s in screens)
+        sh = min(s.height for s in screens)
+    except Exception:
+        return 1020, 700
+    return max(820, min(1600, int(sw * 0.9))), max(560, min(900, int(sh * 0.85)))
+
+
 def main() -> None:
     # Headless launcher mode — invoked elevated via Task Scheduler
     if len(sys.argv) >= 3 and sys.argv[1] == "--headless-launch":
@@ -61,12 +73,13 @@ def main() -> None:
     api = VaultAPI()
     html_path = _base_dir() / "ui" / "index.html"
     webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False
+    width, height = _start_size()
     window = webview.create_window(
         title="Valorant Account Vault",
         url=html_path.as_uri(),
         js_api=api,
-        width=1020,
-        height=700,
+        width=width,
+        height=height,
         min_size=(820, 560),
         background_color="#0D0D14",
         frameless=False,
