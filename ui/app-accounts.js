@@ -300,6 +300,16 @@ function openAvatarColorPicker(id, anchorBtn) {
 // ─── Add / Edit modal ────────────────────────────────────────────────────────
 
 document.getElementById('btn-export').addEventListener('click', exportAccounts);
+document.getElementById('btn-import').addEventListener('click', async () => {
+  const r = await api.import_accounts_file();
+  if (!r || r.cancelled) return;
+  if (!r.success) { setStatus(r.error || 'Import failed', ''); return; }
+  await loadAccounts();
+  let msg = `Imported ${r.added} account${r.added === 1 ? '' : 's'}`;
+  if (r.skipped) msg += `, skipped ${r.skipped} already in the vault`;
+  if (r.no_password) msg += ` (${r.no_password} without a password: edit them to add one)`;
+  setStatus(msg, 'active');
+});
 document.getElementById('btn-add-account').addEventListener('click', openAddModal);
 document.getElementById('btn-empty-add').addEventListener('click', openAddModal);
 

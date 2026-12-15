@@ -310,3 +310,45 @@ def format_export_text(accounts: list, include_password: bool = False,
             lines.append(f"  Notes         : {acc.get('notes', '')}")
         lines.append("")
     return "\n".join(lines)
+
+
+_EXPORT_KEYS = {
+    "riot username": "username", "riot password": "password", "rank": "rank",
+    "email": "email", "email password": "email_password", "email website": "email_url",
+    "notes": "notes",
+}
+
+
+def parse_import_text(text: str) -> list[dict]:
+    """Parse accounts from this app's text export, or from 'username:password' lines.
+
+    Returns dicts with nickname/username/password/rank/email/email_password/
+    email_url/notes. Entries without a username are dropped.
+    """
+    out: list[dict] = []
+    cur: dict | None = None
+    last_key = ""
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        m = re.match(r"^Account \d+:\s*(.*)$", line)
+        if m:
+            cur = {"nickname": m.group(1).strip()}
+            out.append(cur)
+            last_key = ""
+            continue
+        if cur is not None:
+            kv = re.match(r"^\s+([A-Za-z ]+?)\s*:\s?(.*)$", raw)  # raw: keep password spaces
+            key = _EXPORT_KEYS.get(kv.group(1).strip().lower()) if kv else None
+            if key:
+                cur[key] = kv.group(2).strip() if key not in ("password", "email_password") else kv.group(2)
+                last_key = key
+            elif line and last_key == "notes":
+                cur["notes"] += "\n" + line.strip()   # multi-line notes
+            elif not line:
+                last_key = ""
+            continue
+        # Plain list: user:pass, user;pass or user<TAB>pass (no export header seen yet)
+        m = re.match(r"^\s*([^:;\t\s][^:;\t]*?)\s*[:;\t]\s*(.+?)\s*$", line)
+        if m:
+            out.append({"nickname": m.group(1), "username": m.group(1), "password": m.group(2)})
+    return [a for a in out if a.get("username", "").strip()]
