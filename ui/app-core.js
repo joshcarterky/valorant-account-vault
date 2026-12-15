@@ -40,6 +40,7 @@ const _stubs = {
   import_crosshairs:        () => Promise.resolve({ success: true, added: 0, duplicates: 0, invalid: 0 }),
   import_crosshairs_file:   () => Promise.resolve({ success: true, cancelled: true }),
   import_accounts_file:     () => Promise.resolve({ success: true, cancelled: true }),
+  get_past_passwords:       () => Promise.resolve({ success: true, passwords: [] }),
   export_crosshairs:        () => Promise.resolve({ success: true, cancelled: true }),
 };
 

@@ -375,3 +375,35 @@ def clean_restriction(r: dict | None) -> dict:
         "restriction_until": until if kind and _DATE_RE.match(until) else "",
         "restriction_note": str(r.get("note") or "").strip()[:500] if kind else "",
     }
+
+PASSWORD_HISTORY_LIMIT = 10
+
+
+def remember_old_password(acc: dict, new_password: str) -> None:
+    """Before *acc*'s password changes to *new_password*, keep the old one in its history."""
+    old = acc.get("password", "")
+    if not old or old == new_password:
+        return
+    hist = [h for h in acc.get("password_history", []) if h.get("password") != old]
+    hist.insert(0, {"password": old, "changed_at": now_iso()})
+    acc["password_history"] = hist[:PASSWORD_HISTORY_LIMIT]
+
+
+def past_passwords(accounts: list) -> list[dict]:
+    """[{password, account, current, at}] — one entry per distinct password, newest first."""
+    entries = []
+    for a in accounts:
+        name = a.get("nickname") or a.get("username") or ""
+        if a.get("password"):
+            entries.append({"password": a["password"], "account": name, "current": True,
+                            "at": a.get("updated_at") or a.get("created_at") or ""})
+        for h in a.get("password_history", []):
+            entries.append({"password": h.get("password", ""), "account": name, "current": False,
+                            "at": h.get("changed_at", "")})
+    entries.sort(key=lambda e: e["at"], reverse=True)
+    seen, out = set(), []
+    for e in entries:
+        if e["password"] and e["password"] not in seen:
+            seen.add(e["password"])
+            out.append(e)
+    return out

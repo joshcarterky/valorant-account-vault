@@ -191,13 +191,20 @@ class VaultAPI:
             return _err("Account not found.")
         return _ok(password=acc.get("password", ""))
 
+    def get_past_passwords(self) -> dict:
+        """Distinct Riot passwords from every account (current and previous), newest first,
+        for the account form's "use a past password" list. Only sent when the user opens it."""
+        if not self._data:
+            return _err("Vault is locked.")
+        return _ok(passwords=organization.past_passwords(self._data.get("accounts", [])))
+
     def get_account_for_edit(self, id: str) -> dict:
         if not self._data:
             return _err("Vault is locked.")
         acc = next((a for a in self._data["accounts"] if a["id"] == id), None)
         if not acc:
             return _err("Account not found.")
-        return _ok(**acc)
+        return _ok(**{k: v for k, v in acc.items() if k != "password_history"})
 
     def add_account(
         self, nickname: str, username: str, password: str,
@@ -294,6 +301,7 @@ class VaultAPI:
                 if email_password:
                     acc["email_password"] = email_password
                 if password:
+                    organization.remember_old_password(acc, password)
                     acc["password"] = password
                 acc["notes"] = notes.strip()
                 acc["category_id"] = category_id
@@ -1010,4 +1018,4 @@ def _err(message: str) -> dict:
 
 
 def _strip_password(acc: dict) -> dict:
-    return {k: v for k, v in acc.items() if k != "password"}
+    return {k: v for k, v in acc.items() if k not in ("password", "password_history")}
