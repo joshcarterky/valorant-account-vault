@@ -1,5 +1,5 @@
 # Development Status
-- **Version:** 1.3.0 (`vault_app/version.py`)
+- **Version:** 1.3.1 (`vault_app/version.py`), released 2026-12-15
 - **Current milestone:** M-001 Distribution & updates
 - **Overall status:** feature-complete; public on GitHub, v1.3.0 released
 - **Last verified:** 2026-12-14 - `pytest -q tests` 35 passed; `build.bat` produced Setup.exe 1.3.0 + .sha256; copy/paste layout checked in headless Chromium (not in the real WebView2 window)
@@ -31,6 +31,7 @@
 - KI-001 Defender ML false positive risk · KI-002 old debug.log may still hold credentials · KI-003 live in-app install not yet verified
 
 ## Next tasks
+0. Josh: open installed 1.3.0, accept the 1.3.1 update prompt, confirm it reinstalls, reopens and shows What's New (closes KI-003)
 1. Josh tests 1.3.0 on his PC (installed over 1.2; vault backed up in `.valorant_vault\backup-before-1.3.0-*`)
 2. Bump to 1.3.1, publish, verify the in-app update end to end
 3. Set `upx=False` in the spec, rebuild, re-check Defender
@@ -48,3 +49,7 @@
 - Open: KI-002 old log cleanup needs Josh's OK; KI-003 live install test with 1.3.1
 - Published: repo created, master pushed, tag + release v1.3.0 (Setup.exe + .sha256)
 - Next: task 1 above
+
+### 2026-12-15
+- Shipped v1.3.1 (PRs #1-#9): wider/remembered window, master-password fix, tracker links, account import, purchased-from, restriction status, password generator + history, What's New.
+- Josh tested the combined build (test/batch-1) before release. Release built to build\rel because his test exe held dist\ open.
