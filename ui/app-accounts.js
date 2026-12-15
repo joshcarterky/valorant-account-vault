@@ -362,6 +362,7 @@ document.getElementById('btn-gen-pw').addEventListener('click', () => {
 
 document.getElementById('btn-past-pw').addEventListener('click', async e => {
   e.stopPropagation();
+  const rect = e.currentTarget.getBoundingClientRect();   // currentTarget is null after the await
   document.querySelectorAll('.past-pw-menu').forEach(m => m.remove());
   const r = await api.get_past_passwords();
   const list = (r && r.success && r.passwords) || [];
@@ -373,7 +374,6 @@ document.getElementById('btn-past-pw').addEventListener('click', async e => {
         <span class="past-pw-item__pw">${esc(maskUser(p.password))}</span>
         <span class="past-pw-item__from">${esc(p.account)}${p.current ? '' : ' (old)'}</span></button>`).join('')
     : '<div class="past-pw-empty">No saved passwords yet.</div>';
-  const rect = e.currentTarget.getBoundingClientRect();
   menu.style.top = `${rect.bottom + 6}px`;
   menu.style.left = `${Math.max(8, rect.right - 280)}px`;
   document.body.appendChild(menu);
