@@ -481,6 +481,13 @@
         </div>
       </section>
 
+      <section class="settings-group">
+        <h3 class="settings-group-label">Updates</h3>
+        <p id="app-version-text" class="field-hint">Version —</p>
+        <button id="btn-check-updates" class="btn btn--secondary btn--full">Check for Updates</button>
+        <p id="update-status-text" class="field-hint"></p>
+      </section>
+
       <section class="settings-group settings-group--danger">
         <h3 class="settings-group-label">Session</h3>
         <button id="btn-lock" class="btn btn--ghost-danger btn--full">
@@ -817,6 +824,27 @@
     <div class="modal-footer">
       <button class="btn btn--secondary" onclick="closeModal('delete')">Cancel</button>
       <button id="btn-confirm-delete" class="btn btn--danger">Delete</button>
+    </div>
+  </div>
+
+  <!-- ═════════════════════════════ UPDATE MODAL ═════════════════════════ -->
+  <div id="update-scrim" class="scrim hidden"></div>
+  <div id="update-modal" class="modal modal--sm hidden">
+    <div class="modal-header">
+      <h2 class="modal-title">Update Available</h2>
+    </div>
+    <div class="modal-body">
+      <p id="update-modal-versions" class="confirm-text"></p>
+      <pre id="update-modal-notes" class="update-notes hidden"></pre>
+      <div id="update-progress" class="update-progress hidden">
+        <div class="update-progress-track"><div id="update-progress-fill" class="update-progress-fill"></div></div>
+        <p id="update-progress-text" class="field-hint"></p>
+      </div>
+      <div id="update-modal-error" class="msg hidden"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-update-later" class="btn btn--secondary">Later</button>
+      <button id="btn-update-now" class="btn btn--primary">Update Now</button>
     </div>
   </div>
 
@@ -1305,5 +1333,6 @@
   <script src="crosshair-pack.js"></script>
   <script src="app-crosshairs.js"></script>
   <script src="app-pro-settings.js"></script>
+  <script src="app-updater.js"></script>
 </body>
 </html>

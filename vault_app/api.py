@@ -17,7 +17,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from vault_app import config, crosshairs, launcher, organization, vault
+from vault_app import config, crosshairs, launcher, organization, updater, vault
+from vault_app.version import __version__
 
 _log_dir = Path.home() / '.valorant_vault'
 _log_dir.mkdir(parents=True, exist_ok=True)
@@ -32,6 +33,7 @@ _log = logging.getLogger(__name__)
 class VaultAPI:
     def __init__(self) -> None:
         self._window = None          # set by main.py after window creation
+        self._updater = updater.Updater()
         self._password: str | None = None
         self._data: dict | None = None
         self._cfg: dict = config.load_config()
@@ -855,6 +857,39 @@ class VaultAPI:
         return _ok()
 
     # ─── Internal ─────────────────────────────────────────────────────────────
+
+    # ── Updates ────────────────────────────────────────────────────────────
+    def get_app_version(self) -> dict:
+        return _ok(version=__version__)
+
+    def check_for_update(self) -> dict:
+        try:
+            return _ok(**self._updater.check())
+        except Exception as exc:
+            _log.warning("Update check failed: %s", exc)
+            return _err("Could not check for updates. Check your internet connection.")
+
+    def start_update_download(self) -> dict:
+        if not self._updater.start_download():
+            return _err("No update available to download.")
+        return _ok()
+
+    def get_update_status(self) -> dict:
+        return _ok(**self._updater.status())
+
+    def install_update(self) -> dict:
+        try:
+            self._updater.install()
+        except Exception as exc:
+            _log.error("Failed to start installer: %s", exc, exc_info=True)
+            return _err(str(exc))
+        if self._window:
+            def _close():
+                import time
+                time.sleep(1)
+                self._window.destroy()
+            threading.Thread(target=_close, daemon=True).start()
+        return _ok()
 
     def _flush(self) -> None:
         if self._password and self._data is not None:

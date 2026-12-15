@@ -2211,3 +2211,16 @@ body.light .pro-table tbody tr:hover { background: var(--card-hover); }
 .pro-impact-none { color: var(--text-muted); font-family: var(--mono); }
 body.light .pro-impact--high { color: #fff; }
 .pro-panel--sources li b { color: var(--text); font-weight: 600; }
+
+/* ═══════════════════════ UPDATE MODAL ═══════════════════════ */
+.update-notes {
+  max-height: 160px; overflow: auto;
+  margin: 10px 0 0; padding: 10px 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-secondary); font: inherit; font-size: 12px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.update-progress { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.update-progress-track { height: 6px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
+.update-progress-fill { height: 100%; width: 0; background: var(--primary); transition: width .2s ease; }

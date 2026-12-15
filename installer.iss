@@ -1,5 +1,8 @@
 #define AppName "Valorant Account Vault"
-#define AppVersion "1.2"
+; build.bat passes /DAppVersion=<vault_app\version.py __version__>
+#ifndef AppVersion
+  #define AppVersion "1.3.0"
+#endif
 #define AppExe "ValorantAccountVault.exe"
 #define AppPublisher "josh"
 
@@ -35,3 +38,5 @@ Name: "{commondesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopi
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+; Relaunch after an in-app (silent) update
+Filename: "{app}\{#AppExe}"; Flags: nowait; Check: WizardSilent

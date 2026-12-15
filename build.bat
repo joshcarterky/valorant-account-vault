@@ -32,7 +32,11 @@ if errorlevel 1 (
 :: Build installer
 echo.
 echo Building installer...
-"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer.iss
+:: Version comes from vault_app\version.py
+%PYTHON% -c "from vault_app.version import __version__ as v; print(v)" > build\appver.txt
+set /p APPVER=<build\appver.txt
+echo Version %APPVER%
+"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" /DAppVersion=%APPVER% installer.iss
 
 if errorlevel 1 (
     echo.
@@ -41,10 +45,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:: SHA-256 file the in-app updater verifies against (upload both to the GitHub release)
+powershell -NoProfile -Command "(Get-FileHash dist\ValorantAccountVault_Setup.exe -Algorithm SHA256).Hash.ToLower() | Set-Content -NoNewline -Encoding ascii dist\ValorantAccountVault_Setup.exe.sha256"
 echo.
 echo ============================================================
 echo  Done!
 echo  Installer: dist\ValorantAccountVault_Setup.exe
+echo  Hash:      dist\ValorantAccountVault_Setup.exe.sha256
+echo  Release:   tag v%APPVER% with both files
 echo ============================================================
 echo.
 pause
