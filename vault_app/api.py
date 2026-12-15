@@ -168,7 +168,8 @@ class VaultAPI:
     # ─── Accounts CRUD ────────────────────────────────────────────────────────
 
     def get_accounts(self) -> list[dict]:
-        _log.debug('get_accounts called: self._data=%r', self._data)
+        # Never log self._data: it holds decrypted credentials.
+        _log.debug('get_accounts called: vault loaded=%s', self._data is not None)
         if self._data is None:
             return []
         result = [_strip_password(a) for a in self._data.get("accounts", [])]
