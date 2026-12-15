@@ -121,6 +121,10 @@
             <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
           </svg>
         </button>
+        <button id="btn-import" class="btn btn--ghost btn--icon-text" title="Import accounts from an export file or a username:password list">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import
+        </button>
         <button id="btn-export" class="btn btn--ghost btn--icon-text">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -316,6 +320,7 @@
                   <th data-sort="nickname_asc">Nickname</th>
                   <th data-sort="username_asc">Username</th>
                   <th data-sort="rank_asc">Rank</th>
+                  <th>Status</th>
                   <th data-sort="category_name">Category</th>
                   <th>Tags</th>
                   <th data-sort="last_used_desc">Last Used</th>
@@ -675,6 +680,55 @@
           </label>
           <input id="inp-tracker-url" type="url" class="field-input"
             placeholder="https://tracker.gg/valorant/profile/riot/Name%23Tag/overview" autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- ── Restrictions ── -->
+      <section class="modal-section">
+        <h3 class="modal-section-title">Restrictions</h3>
+        <div class="form-row form-row--2">
+          <div class="field-group">
+            <label class="field-label" for="inp-restriction">Status</label>
+            <select id="inp-restriction" class="field-input field-select">
+              <option value="">None</option>
+              <option value="ranked">Ranked restricted</option>
+              <option value="queue">Queue restricted</option>
+              <option value="chat">Chat / voice restricted</option>
+              <option value="suspended">Suspended</option>
+              <option value="banned">Permanently banned</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-restriction-until">Until <span class="opt">(blank = no end date)</span></label>
+            <input id="inp-restriction-until" type="date" class="field-input" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inp-restriction-note">Reason / note <span class="opt">(optional)</span></label>
+          <input id="inp-restriction-note" type="text" class="field-input" placeholder="e.g. Left 2 games early" autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- ── Purchase ── -->
+      <section class="modal-section">
+        <h3 class="modal-section-title">Purchase</h3>
+        <div class="field-group">
+          <label class="field-label" for="inp-purchased-from">
+            Purchased From <span class="opt">(optional)</span>
+          </label>
+          <input id="inp-purchased-from" type="text" class="field-input" list="purchased-from-options"
+            placeholder="Seller, site or Discord" autocomplete="off" />
+          <datalist id="purchased-from-options"></datalist>
+        </div>
+        <div class="form-row form-row--2">
+          <div class="field-group">
+            <label class="field-label" for="inp-purchase-price">Price <span class="opt">(optional)</span></label>
+            <input id="inp-purchase-price" type="text" class="field-input" placeholder="$0.00" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-purchase-date">Date <span class="opt">(optional)</span></label>
+            <input id="inp-purchase-date" type="date" class="field-input" />
+          </div>
         </div>
       </section>
 
@@ -1059,6 +1113,10 @@
       <div class="form-row form-row--2">
         <label class="checkbox-row"><input type="checkbox" id="filter-favorite-only" /> Favorites only</label>
         <label class="checkbox-row"><input type="checkbox" id="filter-show-archived" /> Show archived</label>
+      </div>
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-restricted" /> Restricted (timed)</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-banned" /> Banned / suspended</label>
       </div>
       <div class="form-row form-row--2">
         <label class="checkbox-row"><input type="checkbox" id="filter-has-notes" /> Has notes</label>

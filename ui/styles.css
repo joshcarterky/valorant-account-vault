@@ -2231,3 +2231,13 @@ body.light .pro-impact--high { color: #fff; }
   font: inherit; font-size: 11px; color: var(--primary); opacity: 0.85;
 }
 .list-tracker-link:hover { opacity: 1; text-decoration: underline; }
+
+/* Ban / restriction status badge (list view) */
+.status-badge {
+  display: inline-block; padding: 2px 7px; border-radius: 3px; border: 1px solid;
+  font-family: 'Barlow Condensed', sans-serif; font-size: 12px; font-weight: 600;
+  letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+}
+.status-badge--red   { color: #FF6B76; background: rgba(255,70,85,.12);  border-color: rgba(255,70,85,.45); }
+.status-badge--amber { color: #F5B840; background: rgba(245,184,64,.12); border-color: rgba(245,184,64,.45); }
+.status-badge--blue  { color: #6FA8FF; background: rgba(111,168,255,.12); border-color: rgba(111,168,255,.45); }

@@ -299,7 +299,23 @@ function openAvatarColorPicker(id, anchorBtn) {
 
 // ─── Add / Edit modal ────────────────────────────────────────────────────────
 
+// Suggest sellers already used on other accounts in the "Purchased From" field.
+function fillPurchasedFromOptions() {
+  const names = [...new Set(accounts.map(a => (a.purchased_from || '').trim()).filter(Boolean))].sort();
+  document.getElementById('purchased-from-options').innerHTML = names.map(n => `<option value="${escAttr(n)}"></option>`).join('');
+}
+
 document.getElementById('btn-export').addEventListener('click', exportAccounts);
+document.getElementById('btn-import').addEventListener('click', async () => {
+  const r = await api.import_accounts_file();
+  if (!r || r.cancelled) return;
+  if (!r.success) { setStatus(r.error || 'Import failed', ''); return; }
+  await loadAccounts();
+  let msg = `Imported ${r.added} account${r.added === 1 ? '' : 's'}`;
+  if (r.skipped) msg += `, skipped ${r.skipped} already in the vault`;
+  if (r.no_password) msg += ` (${r.no_password} without a password: edit them to add one)`;
+  setStatus(msg, 'active');
+});
 document.getElementById('btn-add-account').addEventListener('click', openAddModal);
 document.getElementById('btn-empty-add').addEventListener('click', openAddModal);
 
@@ -377,6 +393,9 @@ function openAddModal() {
   document.getElementById('inp-password').value = '';
   document.getElementById('inp-notes').value = '';
   document.getElementById('inp-tracker-url').value = '';
+  ['inp-purchased-from', 'inp-purchase-price', 'inp-purchase-date',
+   'inp-restriction', 'inp-restriction-until', 'inp-restriction-note'].forEach(id => { document.getElementById(id).value = ''; });
+  fillPurchasedFromOptions();
   document.getElementById('inp-email-provider').value = '';
   document.getElementById('inp-email-custom-url').value = '';
   document.getElementById('email-custom-url-group').style.display = 'none';
@@ -413,6 +432,13 @@ async function openEditModal(id) {
   document.getElementById('inp-password').value = acc.password || '';
   document.getElementById('inp-notes').value = acc.notes || '';
   document.getElementById('inp-tracker-url').value = acc.tracker_url || '';
+  document.getElementById('inp-purchased-from').value = acc.purchased_from || '';
+  document.getElementById('inp-purchase-price').value = acc.purchase_price || '';
+  document.getElementById('inp-purchase-date').value = acc.purchase_date || '';
+  document.getElementById('inp-restriction').value = acc.restriction || '';
+  document.getElementById('inp-restriction-until').value = acc.restriction_until || '';
+  document.getElementById('inp-restriction-note').value = acc.restriction_note || '';
+  fillPurchasedFromOptions();
   document.getElementById('inp-favorite').checked = !!acc.is_favorite;
   document.getElementById('inp-archived').checked = !!acc.is_archived;
   populateCategorySelect(acc.category_id || '');
@@ -463,6 +489,12 @@ function captureAccountFormSnapshot() {
     password: document.getElementById('inp-password').value,
     notes: document.getElementById('inp-notes').value,
     trackerUrl: document.getElementById('inp-tracker-url').value,
+    purchasedFrom: document.getElementById('inp-purchased-from').value,
+    purchasePrice: document.getElementById('inp-purchase-price').value,
+    purchaseDate: document.getElementById('inp-purchase-date').value,
+    restriction: document.getElementById('inp-restriction').value,
+    restrictionUntil: document.getElementById('inp-restriction-until').value,
+    restrictionNote: document.getElementById('inp-restriction-note').value,
     categoryId: document.getElementById('inp-category').value,
     tagIds: [...selectedAccountTagIds].sort(),
     favorite: document.getElementById('inp-favorite').checked,
@@ -509,6 +541,14 @@ async function saveAccount(thenLaunch) {
   const notes    = document.getElementById('inp-notes').value.trim();
   const rank     = document.getElementById('inp-rank').value;
   const trackerUrl = document.getElementById('inp-tracker-url').value.trim();
+  const purchasedFrom = document.getElementById('inp-purchased-from').value.trim();
+  const purchasePrice = document.getElementById('inp-purchase-price').value.trim();
+  const purchaseDate  = document.getElementById('inp-purchase-date').value;
+  const restriction = {
+    kind: document.getElementById('inp-restriction').value,
+    until: document.getElementById('inp-restriction-until').value,
+    note: document.getElementById('inp-restriction-note').value.trim(),
+  };
   const categoryId = document.getElementById('inp-category').value || null;
   const favorite = document.getElementById('inp-favorite').checked;
   const archived = document.getElementById('inp-archived').checked;
@@ -525,8 +565,8 @@ async function saveAccount(thenLaunch) {
   launchBtn.disabled = true;
   try {
     const result = editingId
-      ? await api.update_account(editingId, nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived)
-      : await api.add_account(nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived);
+      ? await api.update_account(editingId, nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived, purchasedFrom, purchasePrice, purchaseDate, restriction)
+      : await api.add_account(nickname, username, password, notes, email, emailPassword, emailUrl, rank, categoryId, selectedAccountTagIds, trackerUrl, favorite, archived, purchasedFrom, purchasePrice, purchaseDate, restriction);
 
     if (result.success) {
       const savedId = editingId || result.id;

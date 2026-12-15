@@ -306,7 +306,72 @@ def format_export_text(accounts: list, include_password: bool = False,
             lines.append(f"  Email Password: {acc.get('email_password', '')}")
         if acc.get('email_url'):
             lines.append(f"  Email Website : {acc.get('email_url', '')}")
+        if acc.get('purchased_from'):
+            lines.append(f"  Purchased From: {acc.get('purchased_from', '')}")
+        if acc.get('purchase_price'):
+            lines.append(f"  Purchase Price: {acc.get('purchase_price', '')}")
+        if acc.get('purchase_date'):
+            lines.append(f"  Purchase Date : {acc.get('purchase_date', '')}")
         if acc.get('notes'):
             lines.append(f"  Notes         : {acc.get('notes', '')}")
         lines.append("")
     return "\n".join(lines)
+
+
+_EXPORT_KEYS = {
+    "riot username": "username", "riot password": "password", "rank": "rank",
+    "email": "email", "email password": "email_password", "email website": "email_url",
+    "notes": "notes", "purchased from": "purchased_from", "purchase price": "purchase_price",
+    "purchase date": "purchase_date",
+}
+
+
+def parse_import_text(text: str) -> list[dict]:
+    """Parse accounts from this app's text export, or from 'username:password' lines.
+
+    Returns dicts with nickname/username/password/rank/email/email_password/
+    email_url/notes. Entries without a username are dropped.
+    """
+    out: list[dict] = []
+    cur: dict | None = None
+    last_key = ""
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        m = re.match(r"^Account \d+:\s*(.*)$", line)
+        if m:
+            cur = {"nickname": m.group(1).strip()}
+            out.append(cur)
+            last_key = ""
+            continue
+        if cur is not None:
+            kv = re.match(r"^\s+([A-Za-z ]+?)\s*:\s?(.*)$", raw)  # raw: keep password spaces
+            key = _EXPORT_KEYS.get(kv.group(1).strip().lower()) if kv else None
+            if key:
+                cur[key] = kv.group(2).strip() if key not in ("password", "email_password") else kv.group(2)
+                last_key = key
+            elif line and last_key == "notes":
+                cur["notes"] += "\n" + line.strip()   # multi-line notes
+            elif not line:
+                last_key = ""
+            continue
+        # Plain list: user:pass, user;pass or user<TAB>pass (no export header seen yet)
+        m = re.match(r"^\s*([^:;\t\s][^:;\t]*?)\s*[:;\t]\s*(.+?)\s*$", line)
+        if m:
+            out.append({"nickname": m.group(1), "username": m.group(1), "password": m.group(2)})
+    return [a for a in out if a.get("username", "").strip()]
+
+
+RESTRICTION_KINDS = ("", "ranked", "queue", "chat", "suspended", "banned")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def clean_restriction(r: dict | None) -> dict:
+    """Validate the account form's restriction fields (kind, until YYYY-MM-DD, note)."""
+    r = r or {}
+    kind = r.get("kind", "") if r.get("kind", "") in RESTRICTION_KINDS else ""
+    until = str(r.get("until") or "").strip()
+    return {
+        "restriction": kind,
+        "restriction_until": until if kind and _DATE_RE.match(until) else "",
+        "restriction_note": str(r.get("note") or "").strip()[:500] if kind else "",
+    }

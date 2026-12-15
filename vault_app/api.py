@@ -204,12 +204,38 @@ class VaultAPI:
         notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
         category_id: str | None = None, tag_ids: list[str] | None = None,
         tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
+        purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
+        restriction: dict | None = None,
     ) -> dict:
         _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
         if not self._data:
             return _err("Vault is locked.")
+        account = self._new_account(
+            nickname, username, password, notes, email, email_password, email_url, rank,
+            category_id, tag_ids, tracker_url, is_favorite, is_archived,
+            purchased_from, purchase_price, purchase_date, restriction,
+        )
+        self._data["accounts"].append(account)
+        _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
+        try:
+            self._flush()
+            _log.debug('add_account flush succeeded')
+        except Exception as exc:
+            _log.error('add_account flush FAILED: %s', exc, exc_info=True)
+            return _err(f"Failed to save account: {exc}")
+        _log.debug('add_account returning ok id=%s', account["id"])
+        return _ok(id=account["id"])
+
+    def _new_account(
+        self, nickname: str = "", username: str = "", password: str = "",
+        notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
+        category_id: str | None = None, tag_ids: list[str] | None = None,
+        tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
+        purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
+        restriction: dict | None = None,
+    ) -> dict:
         now = organization.now_iso()
-        account: dict[str, Any] = {
+        return {
             "id": str(uuid.uuid4()),
             "nickname": nickname.strip(),
             "username": username.strip(),
@@ -224,22 +250,16 @@ class VaultAPI:
             "tracker_url": tracker_url.strip(),
             "is_favorite": bool(is_favorite),
             "is_archived": bool(is_archived),
+            "purchased_from": purchased_from.strip(),
+            "purchase_price": purchase_price.strip(),
+            "purchase_date": purchase_date.strip(),
+            **organization.clean_restriction(restriction),
             "launch_count": 0,
             "created_at": now,
             "updated_at": now,
             "last_used_at": None,
             "manual_order": len(self._data["accounts"]),
         }
-        self._data["accounts"].append(account)
-        _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
-        try:
-            self._flush()
-            _log.debug('add_account flush succeeded')
-        except Exception as exc:
-            _log.error('add_account flush FAILED: %s', exc, exc_info=True)
-            return _err(f"Failed to save account: {exc}")
-        _log.debug('add_account returning ok id=%s', account["id"])
-        return _ok(id=account["id"])
 
     def update_account(
         self,
@@ -257,6 +277,10 @@ class VaultAPI:
         tracker_url: str = "",
         is_favorite: bool = False,
         is_archived: bool = False,
+        purchased_from: str = "",
+        purchase_price: str = "",
+        purchase_date: str = "",
+        restriction: dict | None = None,
     ) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -278,6 +302,10 @@ class VaultAPI:
                 acc["tracker_url"] = tracker_url.strip()
                 acc["is_favorite"] = bool(is_favorite)
                 acc["is_archived"] = bool(is_archived)
+                acc["purchased_from"] = purchased_from.strip()
+                acc["purchase_price"] = purchase_price.strip()
+                acc["purchase_date"] = purchase_date.strip()
+                acc.update(organization.clean_restriction(restriction))
                 acc["updated_at"] = organization.now_iso()
                 self._flush()
                 return _ok()
@@ -696,6 +724,55 @@ class VaultAPI:
         except Exception as exc:
             _log.error("set_account_crosshair FAILED: %s", exc, exc_info=True)
             return _err("Failed to link crosshair.")
+
+    def import_accounts_file(self) -> dict:
+        """Pick an export .txt (or username:password list) and add the accounts in it.
+        Usernames already in the vault are skipped."""
+        if not self._data:
+            return _err("Vault is locked.")
+        if not self._window:
+            return _err("File dialog unavailable.")
+        try:
+            import webview
+            kind = webview.FileDialog.OPEN if hasattr(webview, "FileDialog") else webview.OPEN_DIALOG
+            picked = self._window.create_file_dialog(
+                kind, allow_multiple=False,
+                file_types=("Account files (*.txt)", "All files (*.*)"),
+            )
+            if not picked:
+                return _ok(cancelled=True)
+            path = picked[0] if isinstance(picked, (list, tuple)) else picked
+            with open(path, "r", encoding="utf-8-sig") as fh:
+                text = fh.read()
+        except Exception as exc:
+            _log.error("import_accounts_file: could not read file: %s", type(exc).__name__)
+            return _err(f"Could not read file: {exc}")
+        return self.import_accounts_text(text)
+
+    def import_accounts_text(self, text: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        parsed = organization.parse_import_text(text)
+        if not parsed:
+            return _err("No accounts found. Use a file exported from this app, or one username:password per line.")
+        seen = {a.get("username", "").strip().lower() for a in self._data["accounts"]}
+        added = skipped = no_password = 0
+        for item in parsed:
+            key = item["username"].strip().lower()
+            if key in seen:
+                skipped += 1
+                continue
+            seen.add(key)
+            self._data["accounts"].append(self._new_account(**item))
+            added += 1
+            no_password += not item.get("password")
+        if added:
+            try:
+                self._flush()
+            except Exception as exc:
+                _log.error("import_accounts flush FAILED: %s", type(exc).__name__)
+                return _err(f"Failed to save imported accounts: {exc}")
+        return _ok(added=added, skipped=skipped, no_password=no_password)
 
     def import_crosshairs(self, text: str) -> dict:
         """Import from pasted text: our export JSON, a JSON list, or one code per line."""

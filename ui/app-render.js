@@ -220,6 +220,7 @@ function buildListRow(acc) {
     </td>
     <td><span class="list-mono">${esc(maskUser(acc.username))}</span></td>
     <td>${rankHtml}</td>
+    <td>${restrictionBadgeHtml(acc)}</td>
     <td>${categoryHtml}</td>
     <td>${tagsHtml}</td>
     <td><span class="list-mono">${lastUsed}</span></td>
@@ -266,4 +267,10 @@ function xhCardButtonHtml(acc) {
   if (!x) return '';
   return `<button class="btn-copy xh-card-copy" data-action="copy-crosshair" title="Copy crosshair: ${esc(x.name)}" aria-label="Copy crosshair ${esc(x.name)}">` +
          `<canvas data-xh-code-of="${esc(x.id)}" width="20" height="20"></canvas></button>`;
+}
+
+function restrictionBadgeHtml(acc) {
+  const r = restrictionInfo(acc);
+  if (!r) return '<span class="text-muted">—</span>';
+  return `<span class="status-badge status-badge--${r.tone}" title="${escAttr(r.full + (r.note ? ' — ' + r.note : ''))}">${esc(r.label)}</span>`;
 }

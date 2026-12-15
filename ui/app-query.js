@@ -17,7 +17,7 @@ function defaultFilters() {
     rankMin: '', rankMax: '', tagIds: [], usage: '',
     favoriteOnly: false, showArchived: false,
     hasNotes: false, hasTracker: false, hasEmail: false,
-    missingEmail: false, missingTracker: false,
+    missingEmail: false, missingTracker: false, restricted: false, banned: false,
     dupeUsername: false, dupeEmail: false,
     addedFrom: '', addedTo: '', usedFrom: '', usedTo: '',
   };
@@ -196,6 +196,8 @@ function applyAdvancedFilters(list, filters) {
   if (filters.favoriteOnly) result = result.filter(a => a.is_favorite);
   if (filters.hasNotes) result = result.filter(a => !!(a.notes || '').trim());
   if (filters.hasTracker) result = result.filter(a => !!trackerUrl(a));
+  if (filters.restricted) result = result.filter(a => ['ranked', 'queue', 'chat'].includes((restrictionInfo(a) || {}).kind));
+  if (filters.banned) result = result.filter(a => ['suspended', 'banned'].includes((restrictionInfo(a) || {}).kind));
   if (filters.missingTracker) result = result.filter(a => !trackerUrl(a));
   if (filters.hasEmail) result = result.filter(a => !!(a.email || '').trim());
   if (filters.missingEmail) result = result.filter(a => !(a.email || '').trim());
@@ -377,6 +379,8 @@ function openFiltersModal() {
   document.getElementById('filter-has-email').checked = activeFilters.hasEmail;
   document.getElementById('filter-missing-email').checked = activeFilters.missingEmail;
   document.getElementById('filter-missing-tracker').checked = activeFilters.missingTracker;
+  document.getElementById('filter-restricted').checked = activeFilters.restricted;
+  document.getElementById('filter-banned').checked = activeFilters.banned;
   document.getElementById('filter-dupe-username').checked = activeFilters.dupeUsername;
   document.getElementById('filter-dupe-email').checked = activeFilters.dupeEmail;
   document.getElementById('filter-added-from').value = activeFilters.addedFrom;
@@ -399,6 +403,8 @@ function collectFiltersFromModal() {
   activeFilters.hasEmail = document.getElementById('filter-has-email').checked;
   activeFilters.missingEmail = document.getElementById('filter-missing-email').checked;
   activeFilters.missingTracker = document.getElementById('filter-missing-tracker').checked;
+  activeFilters.restricted = document.getElementById('filter-restricted').checked;
+  activeFilters.banned = document.getElementById('filter-banned').checked;
   activeFilters.dupeUsername = document.getElementById('filter-dupe-username').checked;
   activeFilters.dupeEmail = document.getElementById('filter-dupe-email').checked;
   activeFilters.addedFrom = document.getElementById('filter-added-from').value;
@@ -410,7 +416,7 @@ function collectFiltersFromModal() {
 
 [
   'filter-rank-min', 'filter-rank-max', 'filter-usage', 'filter-favorite-only', 'filter-show-archived',
-  'filter-has-notes', 'filter-has-tracker', 'filter-has-email', 'filter-missing-email', 'filter-missing-tracker',
+  'filter-has-notes', 'filter-has-tracker', 'filter-has-email', 'filter-missing-email', 'filter-missing-tracker', 'filter-restricted', 'filter-banned',
   'filter-dupe-username', 'filter-dupe-email', 'filter-added-from', 'filter-added-to', 'filter-used-from', 'filter-used-to',
 ].forEach(id => document.getElementById(id).addEventListener('change', collectFiltersFromModal));
 document.getElementById('filter-tags-list').addEventListener('change', collectFiltersFromModal);
@@ -445,6 +451,8 @@ function renderFilterChips() {
   if (f.hasTracker) chips.push({ key: 'hasTracker', label: 'Has tracker' });
   if (f.hasEmail) chips.push({ key: 'hasEmail', label: 'Has email' });
   if (f.missingEmail) chips.push({ key: 'missingEmail', label: 'Missing email' });
+  if (f.restricted) chips.push({ key: 'restricted', label: 'Restricted' });
+  if (f.banned) chips.push({ key: 'banned', label: 'Banned / suspended' });
   if (f.missingTracker) chips.push({ key: 'missingTracker', label: 'Missing tracker' });
   if (f.dupeUsername) chips.push({ key: 'dupeUsername', label: 'Duplicate username' });
   if (f.dupeEmail) chips.push({ key: 'dupeEmail', label: 'Duplicate email' });

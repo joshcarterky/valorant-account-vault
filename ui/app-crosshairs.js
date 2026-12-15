@@ -71,6 +71,7 @@ function setAppView(view) {
   document.getElementById('pro-view')?.classList.toggle('hidden', !isPro);
   document.getElementById('btn-add-account').classList.toggle('hidden', !isAcc);
   document.getElementById('btn-export').classList.toggle('hidden', !isAcc);
+  document.getElementById('btn-import').classList.toggle('hidden', !isAcc);
   document.getElementById('btn-sidebar-drawer-toggle').classList.toggle('xh-force-hidden', !isAcc);
   document.querySelectorAll('.app-tab').forEach(btn => {
     const active = btn.dataset.appView === appView;
