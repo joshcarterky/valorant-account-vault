@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.1] - 2026-12-15
+### Added
+- Import accounts (Import button next to Export): reads this app's text export or a username:password list; skips usernames already in the vault.
+- Ban / restriction status per account: Restrictions section in the account form, Status column with badges and days left, Restricted and Banned filters.
+- Purchased From, price and date in the account form (and in export/import).
+- Password generator and "use a past password" buttons on the Riot Password field; old passwords are kept (last 10) in the encrypted vault.
+- Tracker column links for every Riot ID nickname (Name#TAG).
+- The window remembers its size, position and maximized state.
+- What's New dialog once after an in-app update.
 ### Fixed
 - Window opened at 1020x700 and cut off the Launches, Crosshair, Tracker and Actions columns. It now opens at up to 1720x900, sized to fit the smallest monitor.
 - Settings > Add Master Password failed on vaults created in no-password mode (they use 1 key-derivation iteration; the switch always decrypted with 600k).
