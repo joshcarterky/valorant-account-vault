@@ -359,3 +359,19 @@ def parse_import_text(text: str) -> list[dict]:
         if m:
             out.append({"nickname": m.group(1), "username": m.group(1), "password": m.group(2)})
     return [a for a in out if a.get("username", "").strip()]
+
+
+RESTRICTION_KINDS = ("", "ranked", "queue", "chat", "suspended", "banned")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def clean_restriction(r: dict | None) -> dict:
+    """Validate the account form's restriction fields (kind, until YYYY-MM-DD, note)."""
+    r = r or {}
+    kind = r.get("kind", "") if r.get("kind", "") in RESTRICTION_KINDS else ""
+    until = str(r.get("until") or "").strip()
+    return {
+        "restriction": kind,
+        "restriction_until": until if kind and _DATE_RE.match(until) else "",
+        "restriction_note": str(r.get("note") or "").strip()[:500] if kind else "",
+    }

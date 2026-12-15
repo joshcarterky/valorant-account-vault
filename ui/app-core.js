@@ -619,6 +619,29 @@ function timeAgo(ts) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
+// Ban / restriction badge for an account, or null. Timed ones end by themselves after their date.
+// [short label for the list, full label for the tooltip, tone]
+const RESTRICTION_LABELS = {
+  ranked: ['Ranked', 'Ranked restricted', 'amber'], queue: ['Queue', 'Queue restricted', 'amber'],
+  chat: ['Chat', 'Chat / voice restricted', 'blue'], suspended: ['Suspended', 'Suspended', 'red'],
+  banned: ['Banned', 'Permanently banned', 'red'],
+};
+function restrictionInfo(acc, now = new Date()) {
+  const def = RESTRICTION_LABELS[acc.restriction];
+  if (!def) return null;
+  let label = def[0], full = def[1];
+  if (acc.restriction_until && acc.restriction !== 'banned') {
+    const end = new Date(acc.restriction_until + 'T23:59:59');
+    if (!isNaN(end)) {
+      const days = Math.ceil((end - now) / 86400000);
+      if (days <= 0) return null;
+      label += ` · ${days}d`;
+      full += ` until ${acc.restriction_until} (${days} day${days === 1 ? '' : 's'} left)`;
+    }
+  }
+  return { label, full, tone: def[2], kind: acc.restriction, note: acc.restriction_note || '' };
+}
+
 function maskUser(u) {
   if (!u) return '';
   if (u.length <= 3) return '•'.repeat(u.length);

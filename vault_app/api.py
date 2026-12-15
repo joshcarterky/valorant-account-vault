@@ -203,6 +203,7 @@ class VaultAPI:
         category_id: str | None = None, tag_ids: list[str] | None = None,
         tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
         purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
+        restriction: dict | None = None,
     ) -> dict:
         _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
         if not self._data:
@@ -210,7 +211,7 @@ class VaultAPI:
         account = self._new_account(
             nickname, username, password, notes, email, email_password, email_url, rank,
             category_id, tag_ids, tracker_url, is_favorite, is_archived,
-            purchased_from, purchase_price, purchase_date,
+            purchased_from, purchase_price, purchase_date, restriction,
         )
         self._data["accounts"].append(account)
         _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
@@ -229,6 +230,7 @@ class VaultAPI:
         category_id: str | None = None, tag_ids: list[str] | None = None,
         tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
         purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
+        restriction: dict | None = None,
     ) -> dict:
         now = organization.now_iso()
         return {
@@ -249,6 +251,7 @@ class VaultAPI:
             "purchased_from": purchased_from.strip(),
             "purchase_price": purchase_price.strip(),
             "purchase_date": purchase_date.strip(),
+            **organization.clean_restriction(restriction),
             "launch_count": 0,
             "created_at": now,
             "updated_at": now,
@@ -275,6 +278,7 @@ class VaultAPI:
         purchased_from: str = "",
         purchase_price: str = "",
         purchase_date: str = "",
+        restriction: dict | None = None,
     ) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -299,6 +303,7 @@ class VaultAPI:
                 acc["purchased_from"] = purchased_from.strip()
                 acc["purchase_price"] = purchase_price.strip()
                 acc["purchase_date"] = purchase_date.strip()
+                acc.update(organization.clean_restriction(restriction))
                 acc["updated_at"] = organization.now_iso()
                 self._flush()
                 return _ok()

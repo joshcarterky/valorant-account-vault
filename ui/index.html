@@ -320,6 +320,7 @@
                   <th data-sort="nickname_asc">Nickname</th>
                   <th data-sort="username_asc">Username</th>
                   <th data-sort="rank_asc">Rank</th>
+                  <th>Status</th>
                   <th data-sort="category_name">Category</th>
                   <th>Tags</th>
                   <th data-sort="last_used_desc">Last Used</th>
@@ -679,6 +680,32 @@
           </label>
           <input id="inp-tracker-url" type="url" class="field-input"
             placeholder="https://tracker.gg/valorant/profile/riot/Name%23Tag/overview" autocomplete="off" />
+        </div>
+      </section>
+
+      <!-- ── Restrictions ── -->
+      <section class="modal-section">
+        <h3 class="modal-section-title">Restrictions</h3>
+        <div class="form-row form-row--2">
+          <div class="field-group">
+            <label class="field-label" for="inp-restriction">Status</label>
+            <select id="inp-restriction" class="field-input field-select">
+              <option value="">None</option>
+              <option value="ranked">Ranked restricted</option>
+              <option value="queue">Queue restricted</option>
+              <option value="chat">Chat / voice restricted</option>
+              <option value="suspended">Suspended</option>
+              <option value="banned">Permanently banned</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-restriction-until">Until <span class="opt">(blank = no end date)</span></label>
+            <input id="inp-restriction-until" type="date" class="field-input" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inp-restriction-note">Reason / note <span class="opt">(optional)</span></label>
+          <input id="inp-restriction-note" type="text" class="field-input" placeholder="e.g. Left 2 games early" autocomplete="off" />
         </div>
       </section>
 
@@ -1086,6 +1113,10 @@
       <div class="form-row form-row--2">
         <label class="checkbox-row"><input type="checkbox" id="filter-favorite-only" /> Favorites only</label>
         <label class="checkbox-row"><input type="checkbox" id="filter-show-archived" /> Show archived</label>
+      </div>
+      <div class="form-row form-row--2">
+        <label class="checkbox-row"><input type="checkbox" id="filter-restricted" /> Restricted (timed)</label>
+        <label class="checkbox-row"><input type="checkbox" id="filter-banned" /> Banned / suspended</label>
       </div>
       <div class="form-row form-row--2">
         <label class="checkbox-row"><input type="checkbox" id="filter-has-notes" /> Has notes</label>
