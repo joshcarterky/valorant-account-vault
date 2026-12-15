@@ -202,6 +202,7 @@ class VaultAPI:
         notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
         category_id: str | None = None, tag_ids: list[str] | None = None,
         tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
+        purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
     ) -> dict:
         _log.debug('add_account called: nickname=%r, self._data keys=%r', nickname, list(self._data.keys()) if self._data else None)
         if not self._data:
@@ -209,6 +210,7 @@ class VaultAPI:
         account = self._new_account(
             nickname, username, password, notes, email, email_password, email_url, rank,
             category_id, tag_ids, tracker_url, is_favorite, is_archived,
+            purchased_from, purchase_price, purchase_date,
         )
         self._data["accounts"].append(account)
         _log.debug('add_account after append: accounts count=%d', len(self._data["accounts"]))
@@ -226,6 +228,7 @@ class VaultAPI:
         notes: str = "", email: str = "", email_password: str = "", email_url: str = "", rank: str = "",
         category_id: str | None = None, tag_ids: list[str] | None = None,
         tracker_url: str = "", is_favorite: bool = False, is_archived: bool = False,
+        purchased_from: str = "", purchase_price: str = "", purchase_date: str = "",
     ) -> dict:
         now = organization.now_iso()
         return {
@@ -243,6 +246,9 @@ class VaultAPI:
             "tracker_url": tracker_url.strip(),
             "is_favorite": bool(is_favorite),
             "is_archived": bool(is_archived),
+            "purchased_from": purchased_from.strip(),
+            "purchase_price": purchase_price.strip(),
+            "purchase_date": purchase_date.strip(),
             "launch_count": 0,
             "created_at": now,
             "updated_at": now,
@@ -266,6 +272,9 @@ class VaultAPI:
         tracker_url: str = "",
         is_favorite: bool = False,
         is_archived: bool = False,
+        purchased_from: str = "",
+        purchase_price: str = "",
+        purchase_date: str = "",
     ) -> dict:
         if not self._data:
             return _err("Vault is locked.")
@@ -287,6 +296,9 @@ class VaultAPI:
                 acc["tracker_url"] = tracker_url.strip()
                 acc["is_favorite"] = bool(is_favorite)
                 acc["is_archived"] = bool(is_archived)
+                acc["purchased_from"] = purchased_from.strip()
+                acc["purchase_price"] = purchase_price.strip()
+                acc["purchase_date"] = purchase_date.strip()
                 acc["updated_at"] = organization.now_iso()
                 self._flush()
                 return _ok()

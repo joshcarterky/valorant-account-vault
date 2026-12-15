@@ -306,6 +306,12 @@ def format_export_text(accounts: list, include_password: bool = False,
             lines.append(f"  Email Password: {acc.get('email_password', '')}")
         if acc.get('email_url'):
             lines.append(f"  Email Website : {acc.get('email_url', '')}")
+        if acc.get('purchased_from'):
+            lines.append(f"  Purchased From: {acc.get('purchased_from', '')}")
+        if acc.get('purchase_price'):
+            lines.append(f"  Purchase Price: {acc.get('purchase_price', '')}")
+        if acc.get('purchase_date'):
+            lines.append(f"  Purchase Date : {acc.get('purchase_date', '')}")
         if acc.get('notes'):
             lines.append(f"  Notes         : {acc.get('notes', '')}")
         lines.append("")
@@ -315,7 +321,8 @@ def format_export_text(accounts: list, include_password: bool = False,
 _EXPORT_KEYS = {
     "riot username": "username", "riot password": "password", "rank": "rank",
     "email": "email", "email password": "email_password", "email website": "email_url",
-    "notes": "notes",
+    "notes": "notes", "purchased from": "purchased_from", "purchase price": "purchase_price",
+    "purchase date": "purchase_date",
 }
 
 

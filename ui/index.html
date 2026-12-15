@@ -682,6 +682,29 @@
         </div>
       </section>
 
+      <!-- ── Purchase ── -->
+      <section class="modal-section">
+        <h3 class="modal-section-title">Purchase</h3>
+        <div class="field-group">
+          <label class="field-label" for="inp-purchased-from">
+            Purchased From <span class="opt">(optional)</span>
+          </label>
+          <input id="inp-purchased-from" type="text" class="field-input" list="purchased-from-options"
+            placeholder="Seller, site or Discord" autocomplete="off" />
+          <datalist id="purchased-from-options"></datalist>
+        </div>
+        <div class="form-row form-row--2">
+          <div class="field-group">
+            <label class="field-label" for="inp-purchase-price">Price <span class="opt">(optional)</span></label>
+            <input id="inp-purchase-price" type="text" class="field-input" placeholder="$0.00" autocomplete="off" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-purchase-date">Date <span class="opt">(optional)</span></label>
+            <input id="inp-purchase-date" type="date" class="field-input" />
+          </div>
+        </div>
+      </section>
+
       <!-- ── Email Recovery ── -->
       <section class="modal-section">
         <h3 class="modal-section-title">Email Recovery</h3>

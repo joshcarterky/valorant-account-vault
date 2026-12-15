@@ -37,3 +37,18 @@ def test_import_skips_existing_usernames(tmp_path, monkeypatch):
     b.auto_unlock()
     assert sorted(x["username"] for x in b._data["accounts"]) == ["alice", "bob"]
     assert not b.import_accounts_text("nothing here")["success"]
+
+
+def test_purchase_fields_saved_and_round_trip(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "_APP_DIR", tmp_path)
+    monkeypatch.setattr(config, "VAULT_FILE", str(tmp_path / "vault.enc"))
+    monkeypatch.setattr(config, "CONFIG_FILE", str(tmp_path / "config.json"))
+    a = api_mod.VaultAPI()
+    a.create_vault_unprotected()
+    a.add_account("N", "u", "p", purchased_from=" G2G ", purchase_price="$12", purchase_date="2026-11-20")
+    acc = a._data["accounts"][0]
+    assert (acc["purchased_from"], acc["purchase_price"], acc["purchase_date"]) == ("G2G", "$12", "2026-11-20")
+    a.update_account(acc["id"], "N", "u", "", purchased_from="PlayerAuctions")
+    assert acc["purchased_from"] == "PlayerAuctions" and acc["purchase_price"] == ""
+    got = organization.parse_import_text(organization.format_export_text([{**acc, "purchase_price": "$5"}]))
+    assert got[0]["purchased_from"] == "PlayerAuctions" and got[0]["purchase_price"] == "$5"
