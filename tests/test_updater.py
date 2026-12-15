@@ -65,3 +65,12 @@ def test_install_refuses_without_verified_download():
     import pytest
     with pytest.raises(RuntimeError):
         updater.Updater().install()
+
+
+def test_no_release_yet_is_not_an_error(monkeypatch):
+    import urllib.error
+    monkeypatch.setattr(updater, "UPDATE_REPO", "owner/repo")
+    err = urllib.error.HTTPError("https://api.github.com", 404, "Not Found", None, None)
+    with mock.patch.object(updater, "_request", side_effect=err):
+        r = updater.Updater().check()
+    assert r["configured"] is True and r["update_available"] is False

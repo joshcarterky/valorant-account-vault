@@ -11,6 +11,6 @@
 - **Fix:** commit 6ee775e logs only whether the vault is loaded; regression test `tests/test_no_credential_logging.py`.
 - **Next step:** delete `%USERPROFILE%\.valorant_vault\debug.log` on every machine that ran an old build (needs Josh's OK); consider rotating sensitive passwords.
 
-## KI-003: Updater has no release source - severity: medium - status: open
-- **Cause:** `UPDATE_REPO = ""` in `vault_app/updater.py`; no public repo yet. The app shows "Update source not configured".
-- **Next step:** set `owner/repo`, rebuild, publish a release (docs/TESTING.md). Users on 1.2 or older must install 1.3.x manually once.
+## KI-003: No published release yet - severity: medium - status: open
+- **Cause:** `UPDATE_REPO = "joshcarterky/valorant-account-vault"` is set (2026-12-14), but the repo/release doesn't exist yet; the check treats GitHub's 404 as "no update".
+- **Next step:** create the public repo, publish `v1.3.0` (docs/TESTING.md). Users on 1.2 or older must install 1.3.x manually once.

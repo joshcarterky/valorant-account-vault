@@ -16,7 +16,7 @@
 - Plaintext credential logging removed (KI-002)
 
 ## In progress
-- M-001: updater has no release source yet (`UPDATE_REPO = ""`)
+- M-001: `UPDATE_REPO` set to `joshcarterky/valorant-account-vault`; repo and first release not created yet
 
 ## Outstanding
 - Public GitHub repo for releases + first tagged release
@@ -25,16 +25,15 @@
 - Defender hardening: `upx=False`, Microsoft false-positive submission, code signing later
 
 ## Blockers
-- Needs Josh's GitHub username + repo name; GitHub isn't connected to Claude
+- Creating the public repo + release needs Josh's approval (gh CLI on his PC is signed in as joshcarterky)
 
 ## Known problems (details in KNOWN_ISSUES.md)
 - KI-001 Defender ML false positive risk · KI-002 old debug.log may still hold credentials · KI-003 updater not configured
 
 ## Next tasks
-1. Get repo name -> set `UPDATE_REPO` in `vault_app/updater.py` -> rebuild
-2. Create public repo, publish `v1.3.0` release with Setup.exe + .sha256
-3. Bump to 1.3.1, publish, verify the in-app update end to end
-4. Set `upx=False` in the spec, rebuild, re-check Defender
+1. Create public repo `joshcarterky/valorant-account-vault`, publish `v1.3.0` release with Setup.exe + .sha256
+2. Bump to 1.3.1, publish, verify the in-app update end to end
+3. Set `upx=False` in the spec, rebuild, re-check Defender
 
 ## Session log
 ### 2026-07-01 - 2026-10-07 (summary)

@@ -35,7 +35,7 @@ and auto-fills the Riot Client login. Josh's own app.
 - Don't enable UPX or add network calls beyond the updater without a reason (Defender heuristics, see KNOWN_ISSUES KI-001).
 
 ## Current priorities
-- Set `UPDATE_REPO` and publish the first GitHub release (KI-003)
+- Publish the first GitHub release to `joshcarterky/valorant-account-vault` (KI-003)
 - Defender false-positive hardening (KI-001)
 - Details: docs/DEVELOPMENT_STATUS.md
 

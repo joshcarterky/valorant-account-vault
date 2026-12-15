@@ -27,6 +27,7 @@ import re
 import subprocess
 import tempfile
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -36,7 +37,7 @@ _log = logging.getLogger(__name__)
 
 # "owner/repo" of the public GitHub repository that hosts releases.
 # Empty string disables update checks.
-UPDATE_REPO = ""
+UPDATE_REPO = "joshcarterky/valorant-account-vault"
 
 INSTALLER_ASSET = "ValorantAccountVault_Setup.exe"
 HASH_ASSET = INSTALLER_ASSET + ".sha256"
@@ -80,8 +81,13 @@ class Updater:
         info = {"current_version": __version__, "configured": bool(UPDATE_REPO)}
         if not UPDATE_REPO:
             return {**info, "update_available": False}
-        with _request(_API_URL.format(repo=UPDATE_REPO), "application/vnd.github+json") as resp:
-            rel = json.load(resp)
+        try:
+            with _request(_API_URL.format(repo=UPDATE_REPO), "application/vnd.github+json") as resp:
+                rel = json.load(resp)
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:   # repo has no published release yet
+                return {**info, "update_available": False}
+            raise
 
         tag = rel.get("tag_name", "")
         assets = {a.get("name"): a for a in rel.get("assets", [])}
