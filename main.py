@@ -52,7 +52,7 @@ def _run_headless_launch(creds_file: str) -> None:
 
 
 def _start_size(screens=None) -> tuple[int, int]:
-    """Open wide enough for every list column (~1600px), but never bigger than the smallest monitor."""
+    """Open wide enough for every list column (~1720px), but never bigger than the smallest monitor."""
     # ponytail: sizes to the smallest screen so it fits wherever Windows places it.
     try:
         screens = screens if screens is not None else webview.screens
@@ -60,7 +60,7 @@ def _start_size(screens=None) -> tuple[int, int]:
         sh = min(s.height for s in screens)
     except Exception:
         return 1020, 700
-    return max(820, min(1600, int(sw * 0.9))), max(560, min(900, int(sh * 0.85)))
+    return max(820, min(1720, int(sw * 0.9))), max(560, min(900, int(sh * 0.85)))
 
 
 def _saved_geometry(saved, screens) -> tuple[int, int, int, int] | None:

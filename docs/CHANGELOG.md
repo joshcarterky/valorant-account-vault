@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
-- Window opened at 1020x700 and cut off the Launches, Crosshair, Tracker and Actions columns. It now opens at up to 1600x900, sized to fit the smallest monitor.
+- Window opened at 1020x700 and cut off the Launches, Crosshair, Tracker and Actions columns. It now opens at up to 1720x900, sized to fit the smallest monitor.
 
 ## [1.3.0] - 2026-12-14
 ### Added
