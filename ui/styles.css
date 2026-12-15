@@ -856,6 +856,18 @@ html, body {
   transition: color var(--t);
 }
 .input-addon-btn:hover { color: var(--text); }
+.input-addon-btn.copied { color: var(--success); }
+
+/* Multi-button addons (copy / paste / show) */
+.input-addon-wrap--2 .field-input { padding-right: 60px; }
+.input-addon-wrap--3 .field-input { padding-right: 84px; }
+.input-addon-group {
+  position: absolute;
+  right: 5px; top: 50%;
+  transform: translateY(-50%);
+  display: flex; align-items: center; gap: 1px;
+}
+.input-addon-group .input-addon-btn { position: static; transform: none; }
 
 /* ═══════════════════════ SCRIM & MODALS ═════════════════════ */
 .scrim {

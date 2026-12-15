@@ -578,8 +578,14 @@
             <label class="field-label" for="inp-username">
               Riot Username <span class="req">*</span>
             </label>
-            <input id="inp-username" type="text" class="field-input"
-              placeholder="username" autocomplete="off" />
+            <div class="input-addon-wrap input-addon-wrap--2">
+              <input id="inp-username" type="text" class="field-input"
+                placeholder="username" autocomplete="off" />
+              <div class="input-addon-group">
+                <button type="button" class="input-addon-btn" tabindex="-1" data-copy-target="inp-username" title="Copy username" aria-label="Copy username"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button type="button" class="input-addon-btn" tabindex="-1" data-paste-target="inp-username" title="Paste username" aria-label="Paste username"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+              </div>
+            </div>
             <div id="dup-username-warning" class="msg msg--warning hidden"></div>
           </div>
           <div class="field-group">
@@ -587,16 +593,20 @@
               Riot Password <span class="req" id="pw-req-star">*</span>
               <span id="pw-keep-hint" class="field-hint-inline hidden">— edit to change</span>
             </label>
-            <div class="input-addon-wrap">
+            <div class="input-addon-wrap input-addon-wrap--3">
               <input id="inp-password" type="password" class="field-input"
                 placeholder="Riot account password" autocomplete="new-password" />
-              <button type="button" id="btn-toggle-pw" class="input-addon-btn" tabindex="-1"
-                title="Show / hide password">
-                <svg id="eye-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
+              <div class="input-addon-group">
+                <button type="button" class="input-addon-btn" tabindex="-1" data-copy-target="inp-password" title="Copy password" aria-label="Copy password"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button type="button" class="input-addon-btn" tabindex="-1" data-paste-target="inp-password" title="Paste password" aria-label="Paste password"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+                <button type="button" id="btn-toggle-pw" class="input-addon-btn" tabindex="-1"
+                  title="Show / hide password">
+                  <svg id="eye-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -670,24 +680,34 @@
               Email <span class="opt">(optional)</span>
               <a id="email-open-link" href="#" target="_blank" class="field-label-link hidden" title="Open email">↗ Open</a>
             </label>
-            <input id="inp-email" type="email" class="field-input"
-              placeholder="account@example.com" autocomplete="off" />
+            <div class="input-addon-wrap input-addon-wrap--2">
+              <input id="inp-email" type="email" class="field-input"
+                placeholder="account@example.com" autocomplete="off" />
+              <div class="input-addon-group">
+                <button type="button" class="input-addon-btn" tabindex="-1" data-copy-target="inp-email" title="Copy email" aria-label="Copy email"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button type="button" class="input-addon-btn" tabindex="-1" data-paste-target="inp-email" title="Paste email" aria-label="Paste email"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+              </div>
+            </div>
             <div id="dup-email-warning" class="msg msg--warning hidden"></div>
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-email-password">
               Email Password <span class="opt">(optional)</span>
             </label>
-            <div class="input-addon-wrap">
+            <div class="input-addon-wrap input-addon-wrap--3">
               <input id="inp-email-password" type="password" class="field-input"
                 placeholder="Email account password" autocomplete="new-password" />
-              <button type="button" id="btn-toggle-email-pw" class="input-addon-btn" tabindex="-1"
-                title="Show / hide email password">
-                <svg id="eye-icon-email" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                  <circle cx="12" cy="12" r="3"/>
-                </svg>
-              </button>
+              <div class="input-addon-group">
+                <button type="button" class="input-addon-btn" tabindex="-1" data-copy-target="inp-email-password" title="Copy email password" aria-label="Copy email password"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+                <button type="button" class="input-addon-btn" tabindex="-1" data-paste-target="inp-email-password" title="Paste email password" aria-label="Paste email password"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></button>
+                <button type="button" id="btn-toggle-email-pw" class="input-addon-btn" tabindex="-1"
+                  title="Show / hide email password">
+                  <svg id="eye-icon-email" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>

@@ -309,6 +309,52 @@ document.getElementById('btn-save-account').addEventListener('click', () => save
 document.getElementById('btn-save-launch-account').addEventListener('click', () => saveAccount(true));
 document.getElementById('btn-toggle-pw').addEventListener('click', togglePwVisibility);
 document.getElementById('btn-toggle-email-pw').addEventListener('click', toggleEmailPwVisibility);
+
+// Copy / paste buttons on account form inputs (username, password, email, email password).
+document.querySelectorAll('#account-modal [data-copy-target]').forEach(btn => {
+  btn.addEventListener('click', () => copyInputValue(btn, btn.dataset.copyTarget));
+});
+document.querySelectorAll('#account-modal [data-paste-target]').forEach(btn => {
+  btn.addEventListener('click', () => pasteIntoInput(btn.dataset.pasteTarget));
+});
+
+async function copyInputValue(btn, inputId) {
+  const value = document.getElementById(inputId).value;
+  if (!value) { setStatus('Nothing to copy', ''); return; }
+  try {
+    await navigator.clipboard.writeText(value);
+  } catch {
+    // fallback for WebView2
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  if (btn._copiedTimer) clearTimeout(btn._copiedTimer);
+  else btn._origIcon = btn.innerHTML;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  btn.classList.add('copied');
+  btn._copiedTimer = setTimeout(() => {
+    btn.innerHTML = btn._origIcon; btn.classList.remove('copied'); btn._copiedTimer = null;
+  }, 1200);
+}
+
+async function pasteIntoInput(inputId) {
+  const inp = document.getElementById(inputId);
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) return;
+    inp.value = text.trim();
+    // fire input so duplicate checks / email link / dirty tracking update
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.focus();
+  } catch (_) {
+    setStatus('Clipboard read blocked — paste with Ctrl+V instead', '');
+    inp.focus();
+  }
+}
 document.getElementById('inp-email').addEventListener('input', () => { updateEmailLink(); checkDuplicateEmail(); });
 document.getElementById('inp-username').addEventListener('input', checkDuplicateUsername);
 document.getElementById('inp-email-provider').addEventListener('change', onProviderChange);
