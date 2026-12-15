@@ -739,11 +739,9 @@ document.getElementById('btn-confirm-export').addEventListener('click', async ()
 function openTracker(id) {
   const acc = accounts.find(a => a.id === id);
   if (!acc) return;
-  if (acc.tracker_url) { api.open_url(acc.tracker_url); return; }
-  const name = acc.nickname || acc.username;
-  const encoded = name.replace('#', '%23');
-  const url = `https://tracker.gg/valorant/profile/riot/${encoded}/overview`;
-  api.open_url(url);
+  const url = trackerUrl(acc);
+  if (url) api.open_url(url);
+  else setStatus('No Riot ID: set the nickname to Name#TAG or add a Tracker.gg URL', '');
 }
 
 function exportAccount(id) {
