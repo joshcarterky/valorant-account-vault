@@ -863,6 +863,16 @@ class VaultAPI:
     def get_app_version(self) -> dict:
         return _ok(version=__version__)
 
+    def get_whats_new(self) -> dict:
+        """Release notes saved before an in-app update, returned once on the first start of that version."""
+        wn = self._cfg.pop("whats_new", None)
+        if not wn:
+            return _ok(show=False)
+        config.save_config(self._cfg)
+        if wn.get("version") != __version__:   # install failed or was rolled back
+            return _ok(show=False)
+        return _ok(show=True, version=__version__, notes=wn.get("notes", ""))
+
     def check_for_update(self) -> dict:
         try:
             return _ok(**self._updater.check())
@@ -879,6 +889,10 @@ class VaultAPI:
         return _ok(**self._updater.status())
 
     def install_update(self) -> dict:
+        rel = self._updater.pending_release()
+        if rel:  # shown once by get_whats_new() after the new version starts
+            self._cfg["whats_new"] = {"version": rel["version"], "notes": rel.get("notes", "")}
+            config.save_config(self._cfg)
         try:
             self._updater.install()
         except Exception as exc:
