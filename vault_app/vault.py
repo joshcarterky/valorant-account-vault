@@ -110,6 +110,8 @@ def _empty_vault_v2() -> dict:
         "saved_views": [],
         "category_orders": {"__all__": [], "__uncategorized__": []},
         "preferences": {"default_startup_view_id": None},
+        # Crosshair Vault (additive — no schema bump; older vaults get [] on load)
+        "crosshairs": [],
     }
 
 
@@ -146,6 +148,7 @@ def _migrate_v1_to_v2(data: dict) -> dict:
         # order lists are identical at this point.
         "category_orders": {"__all__": list(all_order), "__uncategorized__": list(all_order)},
         "preferences": data.get("preferences", {"default_startup_view_id": None}),
+        "crosshairs": data.get("crosshairs", []),
     }
 
 
@@ -171,6 +174,11 @@ def _decrypt_and_migrate(token: bytes, key: bytes, password: str, vault_path: st
         except Exception:
             _log.error("Vault migration v%d -> v%d FAILED", version, CURRENT_SCHEMA_VERSION, exc_info=True)
             raise
+
+    # Crosshair Vault is an additive key, not a schema bump: vaults saved
+    # before it existed simply get an empty list (persisted on next save).
+    if not isinstance(data.get("crosshairs"), list):
+        data["crosshairs"] = []
 
     return data
 

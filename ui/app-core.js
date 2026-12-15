@@ -29,6 +29,17 @@ const _stubs = {
   change_password:          () => Promise.resolve({ success: true }),
   remove_password:          () => Promise.resolve({ success: true }),
   add_password:             () => Promise.resolve({ success: true }),
+  list_crosshairs:          () => Promise.resolve([]),
+  check_crosshair_code:     () => Promise.resolve({ success: true, valid: true, warning: null, duplicate: null }),
+  save_crosshair:           (p) => Promise.resolve({ success: true, crosshair: { ...p, id: p.id || 'stub' } }),
+  delete_crosshairs:        () => Promise.resolve({ success: true, count: 0 }),
+  set_crosshair_favorite:   () => Promise.resolve({ success: true, count: 0 }),
+  add_crosshair_tag:        () => Promise.resolve({ success: true, count: 0 }),
+  mark_crosshair_copied:    () => Promise.resolve({ success: true, copies: 0 }),
+  set_account_crosshair:    () => Promise.resolve({ success: true }),
+  import_crosshairs:        () => Promise.resolve({ success: true, added: 0, duplicates: 0, invalid: 0 }),
+  import_crosshairs_file:   () => Promise.resolve({ success: true, cancelled: true }),
+  export_crosshairs:        () => Promise.resolve({ success: true, cancelled: true }),
 };
 
 const api = new Proxy(_stubs, {
@@ -346,6 +357,7 @@ function lockVault() {
   closeSettings();
   api.lock_vault().then(() => {
     accounts = [];
+    crosshairs = [];
     showLockState(isProtected ? 'unlock' : 'choice');
     setStatus('Vault locked', '');
   });
@@ -484,7 +496,7 @@ function setStatus(text, dotClass = '') {
 
 // ─── Keyboard shortcuts ──────────────────────────────────────────────────────
 
-const ESCAPE_MODALS = ['discard-confirm', 'account', 'categories', 'tags', 'filters', 'bulk-delete', 'archived-launch', 'export-options', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
+const ESCAPE_MODALS = ['crosshair-delete', 'crosshair-import', 'crosshair', 'discard-confirm', 'account', 'categories', 'tags', 'filters', 'bulk-delete', 'archived-launch', 'export-options', 'change-pw', 'delete', 'launch', 'remove-pw', 'add-pw'];
 
 const NON_TEXT_INPUT_TYPES = ['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'];
 
@@ -503,6 +515,7 @@ document.addEventListener('keydown', e => {
       if (el && !el.classList.contains('hidden')) {
         if (name === 'launch' && document.getElementById('btn-close-launch').disabled) return;
         if (name === 'account') { closeAccountModal(); return; }
+        if (name === 'crosshair') { closeCrosshairModal(false); return; }
         closeModal(name);
         return;
       }
@@ -514,6 +527,9 @@ document.addEventListener('keydown', e => {
     if (typeof selectedIds !== 'undefined' && selectedIds.size > 0) {
       clearSelection();
     }
+    if (typeof xhSelectedIds !== 'undefined' && xhSelectedIds.size > 0) {
+      clearCrosshairSelection();
+    }
     return;
   }
 
@@ -523,6 +539,20 @@ document.addEventListener('keydown', e => {
 
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
+
+  // Shortcuts only apply on the vault screen, with no modal open.
+  if (!document.getElementById('screen-vault').classList.contains('active')) return;
+  if (document.querySelector('.modal:not(.hidden)')) return;
+
+  // Pro Settings tab is a read-only reference — no account shortcuts there.
+  if (typeof appView !== 'undefined' && appView === 'pro') return;
+
+  if (typeof appView !== 'undefined' && appView === 'crosshairs') {
+    if (mod && !e.shiftKey && key === 'f') { e.preventDefault(); document.getElementById('xh-search').focus(); return; }
+    if (mod && !e.shiftKey && key === 'n') { e.preventDefault(); openCrosshairEditor(null); return; }
+    if (!mod && key === 'a') { e.preventDefault(); selectAllVisibleCrosshairs(); return; }
+    return;
+  }
 
   if (mod && !e.shiftKey && key === 'f') {
     e.preventDefault();

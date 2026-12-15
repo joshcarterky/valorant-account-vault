@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from vault_app import config, launcher, organization, vault
+from vault_app import config, crosshairs, launcher, organization, vault
 
 _log_dir = Path.home() / '.valorant_vault'
 _log_dir.mkdir(parents=True, exist_ok=True)
@@ -595,6 +595,168 @@ class VaultAPI:
             _log.error("bulk_delete_accounts FAILED: %s", exc, exc_info=True)
             return _err("Failed to delete accounts.")
 
+    # ─── Crosshair Vault ──────────────────────────────────────────────────────
+    # Local storage + clipboard only: the game is never touched. Codes are
+    # applied in-game via Settings > Crosshair > Import Profile Code.
+
+    def list_crosshairs(self) -> list[dict]:
+        if not self._data:
+            return []
+        crosshairs.ensure_schema(self._data)
+        return [dict(x) for x in self._data["crosshairs"]]
+
+    def check_crosshair_code(self, code: str, exclude_id: str | None = None) -> dict:
+        """Validation + duplicate lookup for the editor, without saving."""
+        if not self._data:
+            return _err("Vault is locked.")
+        normalized = crosshairs.normalize_code(code)
+        try:
+            warning = crosshairs.check_code(normalized)
+        except crosshairs.CrosshairError as exc:
+            return _ok(valid=False, error=str(exc), warning=None, duplicate=None)
+        dup = crosshairs.find_duplicate(self._data, normalized, exclude_id)
+        return _ok(valid=True, warning=warning,
+                   duplicate={"id": dup["id"], "name": dup["name"]} if dup else None)
+
+    def save_crosshair(self, payload: dict) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            xh = crosshairs.save_crosshair(self._data, payload or {})
+            self._flush()
+            return _ok(crosshair=dict(xh))
+        except crosshairs.CrosshairError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("save_crosshair FAILED: %s", exc, exc_info=True)
+            return _err("Failed to save crosshair.")
+
+    def delete_crosshairs(self, ids: list[str]) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = crosshairs.delete_crosshairs(self._data, ids or [])
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("delete_crosshairs FAILED: %s", exc, exc_info=True)
+            return _err("Failed to delete crosshairs.")
+
+    def set_crosshair_favorite(self, ids: list[str], favorite: bool) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = crosshairs.set_favorite(self._data, ids or [], favorite)
+            self._flush()
+            return _ok(count=count)
+        except Exception as exc:
+            _log.error("set_crosshair_favorite FAILED: %s", exc, exc_info=True)
+            return _err("Failed to update favorites.")
+
+    def add_crosshair_tag(self, ids: list[str], tag: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            count = crosshairs.add_tag(self._data, ids or [], tag)
+            self._flush()
+            return _ok(count=count)
+        except crosshairs.CrosshairError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("add_crosshair_tag FAILED: %s", exc, exc_info=True)
+            return _err("Failed to add tag.")
+
+    def mark_crosshair_copied(self, id: str) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            xh = crosshairs.mark_copied(self._data, id)
+            self._flush()
+            return _ok(copies=xh["copies"])
+        except crosshairs.CrosshairError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("mark_crosshair_copied FAILED: %s", exc, exc_info=True)
+            return _err("Failed to record copy.")
+
+    def set_account_crosshair(self, account_id: str, crosshair_id: str | None) -> dict:
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            crosshairs.set_account_crosshair(self._data, account_id, crosshair_id or None)
+            self._flush()
+            return _ok()
+        except crosshairs.CrosshairError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("set_account_crosshair FAILED: %s", exc, exc_info=True)
+            return _err("Failed to link crosshair.")
+
+    def import_crosshairs(self, text: str) -> dict:
+        """Import from pasted text: our export JSON, a JSON list, or one code per line."""
+        if not self._data:
+            return _err("Vault is locked.")
+        try:
+            result = crosshairs.import_text(self._data, text)
+            if result["added"]:
+                self._flush()
+            return _ok(**result)
+        except crosshairs.CrosshairError as exc:
+            return _err(str(exc))
+        except Exception as exc:
+            _log.error("import_crosshairs FAILED: %s", exc, exc_info=True)
+            return _err("Failed to import crosshairs.")
+
+    def import_crosshairs_file(self) -> dict:
+        """Pick a .json/.txt file with the native dialog and import it."""
+        if not self._data:
+            return _err("Vault is locked.")
+        if not self._window:
+            return _err("File dialog unavailable.")
+        try:
+            import webview
+            kind = webview.FileDialog.OPEN if hasattr(webview, "FileDialog") else webview.OPEN_DIALOG
+            picked = self._window.create_file_dialog(
+                kind, allow_multiple=False,
+                file_types=("Crosshair files (*.json;*.txt)", "All files (*.*)"),
+            )
+            if not picked:
+                return _ok(cancelled=True)
+            path = picked[0] if isinstance(picked, (list, tuple)) else picked
+            with open(path, "r", encoding="utf-8-sig") as fh:
+                text = fh.read()
+        except Exception as exc:
+            _log.error("import_crosshairs_file FAILED: %s", exc, exc_info=True)
+            return _err(f"Could not read file: {exc}")
+        return self.import_crosshairs(text)
+
+    def export_crosshairs(self, ids: list[str] | None = None) -> dict:
+        """Save crosshairs (all, or *ids*) to a JSON file chosen by the user."""
+        if not self._data:
+            return _err("Vault is locked.")
+        payload = crosshairs.export_payload(self._data, ids)
+        if not payload["crosshairs"]:
+            return _err("No crosshairs to export.")
+        if not self._window:
+            return _err("File dialog unavailable.")
+        try:
+            import webview
+            kind = webview.FileDialog.SAVE if hasattr(webview, "FileDialog") else webview.SAVE_DIALOG
+            picked = self._window.create_file_dialog(
+                kind, save_filename="crosshairs.json",
+                file_types=("JSON files (*.json)",),
+            )
+            if not picked:
+                return _ok(cancelled=True)
+            path = picked[0] if isinstance(picked, (list, tuple)) else picked
+            if not str(path).lower().endswith(".json"):
+                path = f"{path}.json"
+            vault._atomic_write(str(path), json.dumps(payload, indent=2).encode("utf-8"))
+            return _ok(path=str(path), count=len(payload["crosshairs"]))
+        except Exception as exc:
+            _log.error("export_crosshairs FAILED: %s", exc, exc_info=True)
+            return _err(f"Export failed: {exc}")
+
     # ─── Launcher ─────────────────────────────────────────────────────────────
 
     def launch_account(self, id: str) -> dict:
@@ -629,7 +791,7 @@ class VaultAPI:
         return _ok()
 
     def _launch_elevated(self, username: str, password: str, status_cb) -> None:
-        import tempfile, subprocess, time, sys, ctypes
+        import tempfile, subprocess, time, sys, ctypes, os
 
         exe = sys.executable
         # Write credentials to a temp file

@@ -22,7 +22,10 @@ async function loadAccounts() {
   await loadOrganizationData();
   await loadCategoryOrders();
   await loadUiPrefs();
+  await loadCrosshairs();
   renderView();
+  renderCrosshairView();
+  restoreAppViewOnce();
 }
 
 // Event delegation for card/list-row buttons — avoids inline onclick (blocked
@@ -44,6 +47,7 @@ function handleAccountGridClick(e) {
   if (action === 'tracker')      openTracker(id);
   if (action === 'copy-user')    copyField(btn, row.dataset.username);
   if (action === 'copy-pass')    copyPassword(btn, id);
+  if (action === 'copy-crosshair') copyAccountCrosshair(id, btn);
   if (action === 'avatar-color') openAvatarColorPicker(id, btn);
   if (action === 'select')       toggleAccountSelection(id, btn.checked);
   if (action === 'favorite') {
@@ -218,6 +222,7 @@ function buildCard(acc) {
         </svg>
         Copy Password
       </button>
+      ${xhCardButtonHtml(acc)}
     </div>
     <div class="card-footer">
       <button class="btn btn-launch" data-action="launch">
@@ -333,6 +338,7 @@ function openAddModal() {
   document.getElementById('inp-favorite').checked = false;
   document.getElementById('inp-archived').checked = false;
   populateCategorySelect('');
+  populateAccountCrosshairSelect(null);
   selectedAccountTagIds = [];
   renderAccountTagChips();
   document.getElementById('pw-keep-hint').classList.add('hidden');
@@ -364,6 +370,7 @@ async function openEditModal(id) {
   document.getElementById('inp-favorite').checked = !!acc.is_favorite;
   document.getElementById('inp-archived').checked = !!acc.is_archived;
   populateCategorySelect(acc.category_id || '');
+  populateAccountCrosshairSelect(acc.crosshair_id || null);
   selectedAccountTagIds = [...(acc.tag_ids || [])];
   renderAccountTagChips();
 
@@ -414,6 +421,7 @@ function captureAccountFormSnapshot() {
     tagIds: [...selectedAccountTagIds].sort(),
     favorite: document.getElementById('inp-favorite').checked,
     archived: document.getElementById('inp-archived').checked,
+    crosshairId: document.getElementById('inp-account-crosshair').value,
   });
 }
 
@@ -477,6 +485,8 @@ async function saveAccount(thenLaunch) {
     if (result.success) {
       const savedId = editingId || result.id;
       const savedNickname = nickname || username;
+      const prevAcc = editingId ? accounts.find(a => a.id === editingId) : null;
+      await saveAccountCrosshairLink(savedId, prevAcc ? prevAcc.crosshair_id : null);
       closeModal('account');
       await loadAccounts();
       setStatus(editingId ? `"${savedNickname}" updated` : `"${savedNickname}" added`, 'active');

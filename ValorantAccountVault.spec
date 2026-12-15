@@ -8,6 +8,7 @@ a = Analysis(
     binaries=[],
     datas=[
         ('ui', 'ui'),
+        ('assets', 'assets'),
     ],
     hiddenimports=[
         'webview.platforms.edgechromium',

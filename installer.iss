@@ -1,5 +1,5 @@
 #define AppName "Valorant Account Vault"
-#define AppVersion "1.0"
+#define AppVersion "1.2"
 #define AppExe "ValorantAccountVault.exe"
 #define AppPublisher "josh"
 

@@ -63,6 +63,7 @@ function renderView() {
     visible.forEach(acc => frag.appendChild(buildListRow(acc)));
     listBody.innerHTML = '';
     listBody.appendChild(frag);
+    paintCrosshairThumbs(listBody);
     updateSortHeaderIndicator();
   } else {
     listWrap.classList.add('hidden');
@@ -72,6 +73,7 @@ function renderView() {
     visible.forEach(acc => frag.appendChild(buildCard(acc)));
     grid.innerHTML = '';
     grid.appendChild(frag);
+    paintCrosshairThumbs(grid);
   }
   updateBulkToolbar();
 }
@@ -141,6 +143,35 @@ document.querySelectorAll('.account-list thead th[data-sort]').forEach(th => {
   });
 });
 
+// ─── Rank tiers ──────────────────────────────────────────────────────────────
+
+const RANK_TIER_VAR = {
+  IRON: '--rank-iron', BRONZE: '--rank-bronze', SILVER: '--rank-silver',
+  GOLD: '--rank-gold', PLATINUM: '--rank-platinum', DIAMOND: '--rank-diamond',
+  ASCENDANT: '--rank-ascendant', IMMORTAL: '--rank-immortal', RADIANT: '--rank-radiant',
+};
+
+/** Tier colour for a rank string like "Bronze 2"; falls back to unranked grey. */
+function rankTierColor(rank) {
+  const tier = String(rank || '').trim().toUpperCase().split(/\s+/)[0];
+  const varName = RANK_TIER_VAR[tier] || '--rank-unranked';
+  const v = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  return v || '#8A8A8A';
+}
+
+/** Tinted, notched rank chip. Unranked accounts get the chip too, in grey. */
+function rankChipHtml(rank) {
+  const label = (rank || '').trim() || 'Unranked';
+  const c = rankTierColor(rank);
+  return `<span class="rank-chip" style="color:${c};border-color:${c}73;background:${c}1A">` +
+         `<i class="rank-chip__pip"></i>${esc(label)}</span>`;
+}
+
+/** Largest launch_count in the vault — the scale for the list-view bars. */
+function maxLaunchCount() {
+  return Math.max(1, ...accounts.map(a => a.launch_count || 0));
+}
+
 // ─── List row builder ────────────────────────────────────────────────────────
 
 function buildListRow(acc) {
@@ -168,7 +199,7 @@ function buildListRow(acc) {
     : '<span class="text-muted">—</span>';
 
   const lastUsed = acc.last_used_at ? (timeAgo(acc.last_used_at) || '—') : '—';
-  const rankHtml = acc.rank ? `<span class="card-rank">${esc(acc.rank)}</span>` : '<span class="text-muted">—</span>';
+  const rankHtml = rankChipHtml(acc.rank);
 
   const favoriteLabel = acc.is_favorite ? 'Remove favorite' : 'Add favorite';
   const archiveLabel = acc.is_archived ? 'Restore' : 'Archive';
@@ -180,20 +211,30 @@ function buildListRow(acc) {
   tr.innerHTML = `
     <td><input type="checkbox" class="card-select-checkbox" data-action="select" aria-label="Select ${escAttr(name)}" ${selectedIds.has(acc.id) ? 'checked' : ''} /></td>
     <td><button class="card-favorite-btn ${acc.is_favorite ? 'active' : ''}" data-action="favorite" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${acc.is_favorite ? 'true' : 'false'}">${acc.is_favorite ? '★' : '☆'}</button></td>
-    <td>${esc(name)}${acc.is_archived ? ' <span class="card-archived-badge">Archived</span>' : ''}</td>
-    <td class="text-muted">${esc(maskUser(acc.username))}</td>
+    <td>
+      <div class="list-identity">
+        <span class="list-avatar" style="background:${avatarColorForId(acc.id)}">${esc((name || '??').slice(0, 2).toUpperCase())}</span>
+        <span class="list-name" title="${escAttr(name)}">${esc(name)}</span>
+        ${acc.is_archived ? '<span class="card-archived-badge">Archived</span>' : ''}
+      </div>
+    </td>
+    <td><span class="list-mono">${esc(maskUser(acc.username))}</span></td>
     <td>${rankHtml}</td>
     <td>${categoryHtml}</td>
     <td>${tagsHtml}</td>
-    <td class="text-muted">${lastUsed}</td>
-    <td class="text-muted">${acc.launch_count || 0}</td>
+    <td><span class="list-mono">${lastUsed}</span></td>
+    <td>
+      <div class="list-usage">
+        <span class="list-usage__n">${acc.launch_count || 0}</span>
+        <span class="list-usage__bar"><i style="width:${((acc.launch_count || 0) / maxLaunchCount()) * 100}%"></i></span>
+      </div>
+    </td>
+    <td>${xhListCellHtml(acc)}</td>
     <td class="text-muted">${(acc.tracker_url || '').trim() ? '✓' : '—'}</td>
     <td>
       <div class="list-actions">
         ${reorderHtml}
-        <button class="card-action-btn" title="Launch" aria-label="Launch account" data-action="launch">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        </button>
+        <button class="card-action-btn" title="Launch" aria-label="Launch account" data-action="launch">Launch</button>
         <button class="card-action-btn" title="Tracker" aria-label="View on Tracker.gg" data-action="tracker">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
         </button>
@@ -207,4 +248,22 @@ function buildListRow(acc) {
   `;
   attachDragHandlers(tr, acc.id);
   return tr;
+}
+
+// ─── Linked crosshair (Crosshair Vault) ──────────────────────────────────────
+
+/** List-view cell: thumbnail button that copies the account's crosshair code. */
+function xhListCellHtml(acc) {
+  const x = acc.crosshair_id ? crosshairById(acc.crosshair_id) : null;
+  if (!x) return '<span class="text-muted">—</span>';
+  return `<button class="xh-acc-chip" data-action="copy-crosshair" title="Copy crosshair: ${esc(x.name)}" aria-label="Copy crosshair ${esc(x.name)}">` +
+         `<canvas data-xh-code-of="${esc(x.id)}" width="24" height="24"></canvas></button>`;
+}
+
+/** Card copy row: third button when the account has a linked crosshair. */
+function xhCardButtonHtml(acc) {
+  const x = acc.crosshair_id ? crosshairById(acc.crosshair_id) : null;
+  if (!x) return '';
+  return `<button class="btn-copy xh-card-copy" data-action="copy-crosshair" title="Copy crosshair: ${esc(x.name)}" aria-label="Copy crosshair ${esc(x.name)}">` +
+         `<canvas data-xh-code-of="${esc(x.id)}" width="20" height="20"></canvas></button>`;
 }
