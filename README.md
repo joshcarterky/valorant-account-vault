@@ -1,7 +1,7 @@
 # Valorant Account Vault
 
 A local, encrypted account switcher/launcher for Riot/Valorant accounts.  
-All data stays on your machine — no network calls, no telemetry, no cloud sync.
+All data stays on your machine — no telemetry, no cloud sync. The only network call is the update check against this project's GitHub Releases (see [Updates](#updates)).
 
 ---
 
@@ -166,6 +166,19 @@ Click the **Settings** button (top-right gear icon) to:
 - Change the **Riot Client executable path** (default: `C:\Riot Games\Riot Client\RiotClientServices.exe`).
 - **Change your master password** — the vault is re-encrypted with a new random salt.
 - **Lock the vault** — clears credentials from memory and returns to the lock screen.
+
+---
+
+## Updates
+
+After you unlock the vault, the app checks the project's latest GitHub release. If a newer version exists you'll see an **Update Available** prompt with the release notes:
+
+- **Update Now** downloads the installer, verifies its SHA-256 hash, closes the app, installs silently and reopens it.
+- **Later** dismisses it until next launch. You can check any time in **Settings › Updates**.
+
+Nothing about your vault is sent anywhere; the check only reads public release info. Builds before 1.3.0 have no updater and need a manual install once.
+
+Maintainers: release steps are in [docs/TESTING.md](docs/TESTING.md#releasing-an-update).
 
 ---
 

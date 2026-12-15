@@ -1,0 +1,23 @@
+# Changelog
+
+## [1.3.0] - 2026-12-14
+### Added
+- In-app updater (GitHub Releases): launch check, update prompt with release notes, download progress, SHA-256 verification, silent install + relaunch. Settings > Updates shows the version and a Check for Updates button.
+- Copy and paste buttons on Riot username, Riot password, email and email password in the Add/Edit Account form.
+### Changed
+- Version now lives in `vault_app/version.py`; `build.bat` passes it to the installer and writes the `.sha256` file.
+### Fixed
+- Decrypted vault data (all usernames/passwords) was written to `debug.log` on every account list load.
+
+## [1.2] - 2026-10
+### Added
+- Crosshair vault (profile codes, import/export, link a crosshair to an account).
+- Best Video Settings tab (reference only).
+- Fonts bundled in the build.
+
+## [1.0] - 2026-07-01
+### Added
+- Categories, tags, saved views, 18 sort modes, filters, view modes, bulk select/favorite/archive/drag-drop, export-safety dialog, keyboard shortcuts, accessibility pass, launch tracking.
+- v1 -> v2 vault schema migration and atomic encrypted writes.
+### Fixed
+- First-run crash creating `.valorant_vault`; intermittent "Failed to connect" on startup.
