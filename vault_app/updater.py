@@ -102,6 +102,7 @@ class Updater:
                 "installer_url": inst.get("browser_download_url") if inst else "",
                 "installer_size": int(inst.get("size") or 0) if inst else 0,
                 "hash_url": sha.get("browser_download_url") if sha else "",
+                "notes": (rel.get("body") or "")[:4000],
             } if available else None
 
         return {
@@ -122,6 +123,11 @@ class Updater:
             release = dict(self._release)
         threading.Thread(target=self._download, args=(release,), daemon=True).start()
         return True
+
+    def pending_release(self) -> dict | None:
+        """The release that check() found newer, if any (version, urls, notes)."""
+        with self._lock:
+            return dict(self._release) if self._release else None
 
     def status(self) -> dict:
         with self._lock:

@@ -53,6 +53,9 @@ async function checkForUpdates({ silent = false } = {}) {
 
 function openUpdateModal() {
   if (!_updateInfo) return;
+  document.getElementById('update-modal-title').textContent = 'Update Available';
+  document.getElementById('btn-update-now').classList.remove('hidden');
+  document.getElementById('btn-update-later').textContent = 'Later';
   document.getElementById('update-modal-versions').textContent =
     `Version ${_updateInfo.latest_version} is available (you have ${_updateInfo.current_version}).`;
   const notes = document.getElementById('update-modal-notes');
@@ -64,6 +67,26 @@ function openUpdateModal() {
   go.disabled = false; go.textContent = 'Update Now';
   document.getElementById('btn-update-later').disabled = false;
   openModal('update');
+}
+
+// Once, on the first start after an in-app update: show that release's notes.
+async function showWhatsNew() {
+  try {
+    const r = await window.pywebview.api.get_whats_new();
+    if (!r || !r.success || !r.show) return false;
+    document.getElementById('update-modal-title').textContent = "What's New";
+    document.getElementById('update-modal-versions').textContent = `Updated to version ${r.version}.`;
+    const notes = document.getElementById('update-modal-notes');
+    notes.textContent = r.notes || 'No release notes for this version.';
+    notes.classList.remove('hidden');
+    document.getElementById('update-progress').classList.add('hidden');
+    clearMsg(document.getElementById('update-modal-error'));
+    document.getElementById('btn-update-now').classList.add('hidden');
+    const close = document.getElementById('btn-update-later');
+    close.disabled = false; close.textContent = 'Close';
+    openModal('update');
+    return true;
+  } catch (_) { return false; }
 }
 
 async function startUpdate() {
@@ -119,7 +142,11 @@ document.getElementById('btn-check-updates').addEventListener('click', () => che
     const ready = window.pywebview && window.pywebview.api &&
                   typeof window.pywebview.api.check_for_update === 'function';
     const inVault = document.getElementById('screen-vault')?.classList.contains('active');
-    if (ready && inVault) { refreshAppVersion(); setTimeout(() => checkForUpdates({ silent: true }), 1500); return; }
+    if (ready && inVault) {
+      refreshAppVersion();
+      showWhatsNew().then(shown => { if (!shown) setTimeout(() => checkForUpdates({ silent: true }), 1500); });
+      return;
+    }
     if (ready && tries === 0) refreshAppVersion();
     if (++tries < 600) setTimeout(wait, 1000);   // give up after ~10 min on lock screen
   })();
