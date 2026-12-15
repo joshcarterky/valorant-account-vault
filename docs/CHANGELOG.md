@@ -3,6 +3,7 @@
 ## [Unreleased]
 ### Fixed
 - Window opened at 1020x700 and cut off the Launches, Crosshair, Tracker and Actions columns. It now opens at up to 1720x900, sized to fit the smallest monitor.
+- Settings > Add Master Password failed on vaults created in no-password mode (they use 1 key-derivation iteration; the switch always decrypted with 600k).
 
 ## [1.3.0] - 2026-12-14
 ### Added

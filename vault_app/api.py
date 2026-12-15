@@ -140,6 +140,7 @@ class VaultAPI:
             auto_key = secrets.token_hex(32)
             vault.change_password(current_password, auto_key, config.VAULT_FILE)
             self._password = auto_key
+            self._auto_key_iterations = vault._PBKDF2_ITERATIONS  # change_password writes 600k
             self._cfg["protected"] = False
             self._cfg["auto_key"] = auto_key
             config.save_config(self._cfg)
@@ -156,7 +157,8 @@ class VaultAPI:
         if not self._password:
             return _err("Vault is not unlocked.")
         try:
-            vault.change_password(self._password, new_password, config.VAULT_FILE)
+            vault.change_password(self._password, new_password, config.VAULT_FILE,
+                                  old_iterations=self._auto_key_iterations)
             self._password = new_password
             self._cfg["protected"] = True
             self._cfg["auto_key"] = ""

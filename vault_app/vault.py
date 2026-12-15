@@ -235,9 +235,11 @@ def _save(password: str, vault_path: str, data: dict, iterations: int) -> None:
     _atomic_write(vault_path, salt + token)
 
 
-def change_password(old_password: str, new_password: str, vault_path: str) -> None:
-    """Re-derive key from *new_password* with a fresh salt and re-encrypt."""
-    data = load_vault(old_password, vault_path)
+def change_password(old_password: str, new_password: str, vault_path: str,
+                    old_iterations: int = _PBKDF2_ITERATIONS) -> None:
+    """Re-derive key from *new_password* with a fresh salt and re-encrypt.
+    Pass *old_iterations* when the current vault is an auto-key vault (1 iteration)."""
+    data = load_vault_with_iterations(old_password, vault_path, old_iterations)
     new_salt = secrets.token_bytes(_SALT_LEN)
     new_key = _derive_key(new_password, new_salt)
     token = Fernet(new_key).encrypt(json.dumps(data).encode())
